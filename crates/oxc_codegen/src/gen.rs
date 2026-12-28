@@ -3709,6 +3709,7 @@ impl Gen for StructStatement<'_> {
         }
         p.print_soft_space();
         self.body.print(p, ctx);
+        p.needs_semicolon = false;
     }
 }
 
@@ -3740,6 +3741,7 @@ impl Gen for AnnotationDeclaration<'_> {
         self.id.print(p, ctx);
         p.print_soft_space();
         self.body.print(p, ctx);
+        p.needs_semicolon = false;
     }
 }
 

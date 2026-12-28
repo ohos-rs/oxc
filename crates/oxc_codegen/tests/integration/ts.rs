@@ -212,6 +212,16 @@ fn arkui() {
 }
 
 #[test]
+fn minify_ets_member_semicolons_stay_inside_their_declarations() {
+    test_options_with_source_type(
+        "@interface A { x: number; y: number } struct S { n: number } @interface B {}",
+        "@interface A{x:number;y:number}struct S{n:number}@interface B{}",
+        SourceType::ets(),
+        CodegenOptions::minify(),
+    );
+}
+
+#[test]
 fn ets_static_codegen_round_trip() {
     let allocator = Allocator::default();
     let source_type = SourceType::ets_static();

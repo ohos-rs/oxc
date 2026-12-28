@@ -1,7 +1,5 @@
 codegen_misc Summary:
 AST Parsed     : 229/229 (100.00%)
-Positive Passed: 227/229 (99.13%)
-Minify: tasks/coverage/misc/pass/arkts-annotation-declarations.ets
-
+Positive Passed: 228/229 (99.56%)
 Normal: tasks/coverage/misc/pass/for-using-escaped-of.js
 
