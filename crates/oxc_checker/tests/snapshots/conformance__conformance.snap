@@ -2,7 +2,7 @@
 source: crates/oxc_checker/tests/conformance.rs
 expression: header + &report
 ---
-conformance: 147/154 expected diagnostics matched, 21 extra, 31/37 cases perfect
+conformance: 151/154 expected diagnostics matched, 17 extra, 33/37 cases perfect
 
 ## basic — matched 12/12, extra 2
 + main.ts(21,7): error TS9010: Variable must have an explicit type annotation with --isolatedDeclarations.
@@ -15,18 +15,6 @@ conformance: 147/154 expected diagnostics matched, 21 extra, 31/37 cases perfect
 + funcs.ts(17,17): error TS9007: Function must have an explicit return type annotation with --isolatedDeclarations.
 + funcs.ts(22,26): error TS9007: Function must have an explicit return type annotation with --isolatedDeclarations.
 + funcs.ts(25,35): error TS9011: Parameter must have an explicit type annotation with --isolatedDeclarations.
-
-## modules-1 — matched 2/4, extra 2
-- main.ts(6,8): error TS2613: Module '"/Users/boshen/github/oxc-project/oxc3/crates/oxc_checker/tests/conformance/modules-1/shapes"' has no default export. Did you mean to use 'import { ok_makePoint } from "/Users/boshen/github/oxc-project/oxc3/crates/oxc_checker/tests/conformance/modules-1/shapes"' instead?
-- main.ts(8,8): error TS1192: Module '"/Users/boshen/github/oxc-project/oxc3/crates/oxc_checker/tests/conformance/modules-1/shapes"' has no default export.
-+ main.ts(6,8): error TS2613: Module '"/Users/ranger/Desktop/project/southorange/oxc/crates/oxc_checker/tests/conformance/modules-1/shapes"' has no default export. Did you mean to use 'import { ok_makePoint } from "/Users/ranger/Desktop/project/southorange/oxc/crates/oxc_checker/tests/conformance/modules-1/shapes"' instead?
-+ main.ts(8,8): error TS1192: Module '"/Users/ranger/Desktop/project/southorange/oxc/crates/oxc_checker/tests/conformance/modules-1/shapes"' has no default export.
-
-## modules-3 — matched 1/3, extra 2
-- main.ts(15,35): error TS2339: Property 'bad_missingValue' does not exist on type 'typeof import("/Users/boshen/github/oxc-project/oxc3/crates/oxc_checker/tests/conformance/modules-3/reexport")'.
-- main.ts(17,29): error TS2694: Namespace '"/Users/boshen/github/oxc-project/oxc3/crates/oxc_checker/tests/conformance/modules-3/reexport"' has no exported member 'MissingType'.
-+ main.ts(15,35): error TS2339: Property 'bad_missingValue' does not exist on type 'typeof import("/Users/ranger/Desktop/project/southorange/oxc/crates/oxc_checker/tests/conformance/modules-3/reexport")'.
-+ main.ts(17,29): error TS2694: Namespace '"/Users/ranger/Desktop/project/southorange/oxc/crates/oxc_checker/tests/conformance/modules-3/reexport"' has no exported member 'MissingType'.
 
 ## satisfies-as-1 — matched 3/3, extra 5
 + main.ts(12,14): error TS9010: Variable must have an explicit type annotation with --isolatedDeclarations.

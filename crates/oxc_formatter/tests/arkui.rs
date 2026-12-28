@@ -4,20 +4,28 @@ use oxc_span::SourceType;
 
 fn format_ets(source_text: &str) -> String {
     let allocator = Allocator::default();
-    format(&allocator, source_text, SourceType::ets(), JsFormatOptions::default())
-        .unwrap()
-        .print()
-        .unwrap()
-        .into_code()
+    format(
+        oxc_formatter::Source::from_str(source_text, SourceType::ets(), &allocator),
+        JsFormatOptions::default(),
+    )
+    .result
+    .unwrap()
+    .print()
+    .unwrap()
+    .into_code()
 }
 
 fn format_ets_static(source_text: &str) -> String {
     let allocator = Allocator::default();
-    format(&allocator, source_text, SourceType::ets_static(), JsFormatOptions::default())
-        .unwrap()
-        .print()
-        .unwrap()
-        .into_code()
+    format(
+        oxc_formatter::Source::from_str(source_text, SourceType::ets_static(), &allocator),
+        JsFormatOptions::default(),
+    )
+    .result
+    .unwrap()
+    .print()
+    .unwrap()
+    .into_code()
 }
 
 #[test]

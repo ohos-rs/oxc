@@ -17,7 +17,37 @@ pub struct ParserCheckpoint<'a> {
     prev_token_end: u32,
     errors_pos: usize,
     cover_parenthesized_len: usize,
+    parenthesized_targets_len: usize,
+    dynamic_imports_len: usize,
+    import_metas_len: usize,
     has_fatal_error: bool,
+}
+
+impl<'a> ParserCheckpoint<'a> {
+    pub(crate) fn lexer(&self) -> &LexerCheckpoint<'a> {
+        &self.lexer
+    }
+
+    /// The current token when the checkpoint was saved.
+    pub(crate) fn token(&self) -> Token {
+        self.cur_token
+    }
+
+    pub(crate) fn prev_token_end(&self) -> u32 {
+        self.prev_token_end
+    }
+
+    pub(crate) fn errors_len(&self) -> usize {
+        self.errors_pos
+    }
+
+    pub(crate) fn dynamic_imports_len(&self) -> usize {
+        self.dynamic_imports_len
+    }
+
+    pub(crate) fn import_metas_len(&self) -> usize {
+        self.import_metas_len
+    }
 }
 
 impl<'a, C: Config> ParserImpl<'a, C> {
@@ -64,6 +94,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             // * `end >= start`.
             // * `start` and `end` are both on UTF-8 char boundaries.
             // * `self.source_text` is same text that `Token`s are generated from.
+            // * `self.source_text` is no longer than `MAX_LEN` (checked in `ValidSource::new`),
+            //   so offsets in `Token`s have not wrapped around.
             //
             // TODO: I (@overlookmotel) don't think we should really be doing this.
             // We don't have static guarantees of these properties.
@@ -160,12 +192,18 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             self.lexer.rewind(checkpoint);
             return false;
         }
+        self.advance_to(next);
+        true
+    }
+
+    /// Move to `next`, the token after the current one, which the lexer has already read.
+    #[inline]
+    pub(crate) fn advance_to(&mut self, next: Token) {
         if self.token.escaped() && self.token.kind().is_any_keyword() {
             self.report_escaped_keyword(self.token.span());
         }
         self.prev_token_end = self.token.end();
         self.token = next;
-        true
     }
 
     /// [Automatic Semicolon Insertion](https://tc39.es/ecma262/#sec-automatic-semicolon-insertion)
@@ -174,9 +212,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if self.eat(Kind::Semicolon) || self.can_insert_semicolon() {
             /* no op */
         } else {
-            // ASI failure is a syntax error (cold). Build the diagnostic out of line so the
-            // ~232-byte `OxcDiagnostic` buffer does not inflate `asi`'s stack frame on the
-            // common (valid) path.
+            // ASI failure is a syntax error (cold). Build the `ParserDiagnostic` out of line so
+            // its return buffer does not inflate `asi`'s stack frame on the common (valid) path.
             cold_branch(|| {
                 let span = Span::empty(self.prev_token_end);
                 let error = diagnostics::auto_semicolon_insertion(span);
@@ -214,8 +251,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     #[inline(never)]
     fn handle_expect_failure(&mut self, expected_kind: Kind) {
         let range = self.cur_token().span();
-        let error =
-            diagnostics::expect_token(expected_kind.to_str(), self.cur_kind().to_str(), range);
+        let error = diagnostics::expect_token(expected_kind, self.cur_kind(), range);
         self.set_fatal_error(error);
     }
 
@@ -241,12 +277,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     pub(crate) fn expect_closing(&mut self, kind: Kind, opening_span: Span) {
         if !self.at(kind) {
             let range = self.cur_token().span();
-            let error = diagnostics::expect_closing(
-                kind.to_str(),
-                self.cur_kind().to_str(),
-                range,
-                opening_span,
-            );
+            let error = diagnostics::expect_closing(kind, self.cur_kind(), range, opening_span);
             self.set_fatal_error(error);
         }
         self.advance(kind);
@@ -256,14 +287,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     pub(crate) fn expect_conditional_alternative(&mut self, question_span: Span) {
         if !self.at(Kind::Colon) {
             let range = self.cur_token().span();
-            let error = diagnostics::expect_conditional_alternative(
-                self.cur_kind().to_str(),
-                range,
-                question_span,
-            );
+            let error =
+                diagnostics::expect_conditional_alternative(self.cur_kind(), range, question_span);
             self.set_fatal_error(error);
         }
-        self.bump_any(); // bump `:`
+        self.advance(Kind::Colon);
     }
 
     /// Expect the next next token to be a `JsxChild`, i.e. `<` or `{` or `JSXText`
@@ -299,6 +327,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     /// Tell lexer to continue reading jsx identifier if the lexer character position is at `-` for `<component-name>`.
     ///
     /// Returns `true` if was continued.
+    #[inline]
     pub(crate) fn continue_lex_jsx_identifier(&mut self) -> bool {
         if let Some(token) = self.lexer.continue_lex_jsx_identifier(self.token.start()) {
             self.token = token;
@@ -327,7 +356,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             return false;
         }
         let kind = self.cur_kind();
-        if kind == Kind::ShiftLeft || kind == Kind::LtEq {
+        if kind == Kind::ShiftLeft {
             self.token = self.lexer.re_lex_as_typescript_l_angle(2);
             true
         } else if kind == Kind::ShiftLeftEq {
@@ -361,6 +390,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             prev_token_end: self.prev_token_end,
             errors_pos: self.errors.len(),
             cover_parenthesized_len: self.state.cover_parenthesized.len(),
+            parenthesized_targets_len: self.state.parenthesized_targets.len(),
+            dynamic_imports_len: self.module_record_builder.dynamic_imports_len(),
+            import_metas_len: self.module_record_builder.import_metas_len(),
             has_fatal_error: self.fatal_error.is_some(),
         }
     }
@@ -372,8 +404,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             prev_token_end,
             errors_pos,
             cover_parenthesized_len,
+            parenthesized_targets_len,
+            dynamic_imports_len,
+            import_metas_len,
             has_fatal_error,
         } = checkpoint;
+
+        if self.has_assigned_comments() {
+            self.rewind_comments(prev_token_end, cur_token.start());
+        }
 
         // A fatal error set after the checkpoint is discarded. If it is a lexer error that
         // `set_unexpected` took from the lexer, give it back.
@@ -388,6 +427,24 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.prev_token_end = prev_token_end;
         self.errors.truncate(errors_pos);
         self.state.cover_parenthesized.truncate(cover_parenthesized_len);
+        self.state.parenthesized_targets.truncate(parenthesized_targets_len);
+        self.module_record_builder
+            .truncate_expression_records(dynamic_imports_len, import_metas_len);
+    }
+
+    /// Continue parsing from `checkpoint`, keeping all output.
+    ///
+    /// The output before `checkpoint` must have been put back, though maybe at different indexes.
+    /// That output can include a fatal error, which stopped parsing at `checkpoint`.
+    /// `top_level_await.rs` takes such a checkpoint with the fatal error moved out, and puts it
+    /// back before resuming.
+    pub(crate) fn resume(&mut self, checkpoint: &ParserCheckpoint<'a>) {
+        debug_assert!(!checkpoint.has_fatal_error);
+        debug_assert_eq!(self.state.cover_parenthesized.len(), checkpoint.cover_parenthesized_len);
+        self.lexer.resume(&checkpoint.lexer);
+        self.token = checkpoint.cur_token;
+        self.prev_token_end = checkpoint.prev_token_end;
+        self.resume_comments();
     }
 
     pub(crate) fn lookahead<U>(&mut self, predicate: impl Fn(&mut ParserImpl<'a, C>) -> U) -> U {

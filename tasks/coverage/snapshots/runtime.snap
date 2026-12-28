@@ -1,20 +1,8 @@
-commit: 2e58f87d
+commit: 3bdf15a6
 
 runtime Summary:
-AST Parsed     : 18379/18379 (100.00%)
-Positive Passed: 17414/18379 (94.75%)
-minify Error: tasks/coverage/test262/test/language/computed-property-names/class/static/generator-prototype.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
-minify Error: tasks/coverage/test262/test/language/computed-property-names/class/static/getter-prototype.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
-minify Error: tasks/coverage/test262/test/language/computed-property-names/class/static/method-prototype.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
-minify Error: tasks/coverage/test262/test/language/computed-property-names/class/static/setter-prototype.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
+AST Parsed     : 18425/18425 (100.00%)
+Positive Passed: 17479/18425 (94.87%)
 codegen Error: tasks/coverage/test262/test/language/eval-code/direct/var-env-func-init-global-update-configurable.js
 Test262Error: f descriptor should be enumerable; f descriptor should be writable
 
@@ -801,9 +789,6 @@ Test262Error: Expected SameValue(«"xFn"», «"xFn"») to be false
 minify Error: tasks/coverage/test262/test/language/expressions/class/dstr/private-meth-static-obj-ptrn-id-init-fn-name-gen.js
 Test262Error: Expected SameValue(«"xGen"», «"xGen"») to be false
 
-codegen Error: tasks/coverage/test262/test/language/expressions/class/elements/after-same-line-gen-static-private-methods.js
-timeout: global
-
 transform Error: tasks/coverage/test262/test/language/expressions/class/elements/arrow-body-derived-cls-direct-eval-err-contains-supercall-1.js
 Test262Error: Expected a SyntaxError but got a ReferenceError
 
@@ -894,12 +879,6 @@ Test262Error: reject reason Expected SameValue(«TypeError: The iterator does no
 
 transform Error: tasks/coverage/test262/test/language/expressions/class/elements/async-gen-private-method-static/yield-star-sync-throw.js
 throw-arg-1
-
-transform Error: tasks/coverage/test262/test/language/expressions/class/elements/class-name-static-initializer-anonymous.js
-Test262Error: Expected SameValue(«"_Class"», «"C"») to be true
-
-transform Error: tasks/coverage/test262/test/language/expressions/class/elements/class-name-static-initializer-default-export.js
-Test262Error: Expected SameValue(«"_Class"», «"default"») to be true
 
 minify Error: tasks/coverage/test262/test/language/expressions/class/elements/class-name-static-initializer-expr.js
 Test262Error: Expected SameValue(«"expr"», «"C"») to be true
@@ -1025,9 +1004,6 @@ Test262Error: Expected SameValue(«"_"», «"#field"») to be true
 
 transform Error: tasks/coverage/test262/test/language/expressions/class/elements/static-field-init-with-this.js
 Test262Error: Expected SameValue(«"undefinedtest"», «"test262test"») to be true
-
-transform Error: tasks/coverage/test262/test/language/expressions/class/elements/wrapped-in-sc-rs-privatename-identifier.js
-timeout: global
 
 transform Error: tasks/coverage/test262/test/language/expressions/class/heritage-async-arrow-function.js
 Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
@@ -1422,9 +1398,6 @@ Test262Error: Expected SameValue(«"xFn"», «"xFn"») to be false
 minify Error: tasks/coverage/test262/test/language/statements/async-generator/dstr/dflt-ary-ptrn-elem-id-init-fn-name-gen.js
 Test262Error: Expected SameValue(«"xGen"», «"xGen"») to be false
 
-codegen Error: tasks/coverage/test262/test/language/statements/async-generator/dstr/dflt-ary-ptrn-elem-obj-prop-id-init.js
-timeout: global
-
 minify Error: tasks/coverage/test262/test/language/statements/async-generator/dstr/dflt-obj-ptrn-id-init-fn-name-class.js
 Test262Error: Expected SameValue(«"xCls"», «"xCls"») to be false
 
@@ -1560,13 +1533,7 @@ Test262Error: reject reason Expected SameValue(«TypeError: The iterator does no
 transform Error: tasks/coverage/test262/test/language/statements/class/async-gen-method-static/yield-star-sync-throw.js
 throw-arg-1
 
-minify Error: tasks/coverage/test262/test/language/statements/class/definition/getters-non-configurable-err.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
 minify Error: tasks/coverage/test262/test/language/statements/class/definition/invalid-extends.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
-minify Error: tasks/coverage/test262/test/language/statements/class/definition/setters-non-configurable-err.js
 Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
 
 minify Error: tasks/coverage/test262/test/language/statements/class/dstr/async-gen-meth-ary-ptrn-elem-id-init-fn-name-class.js
@@ -2138,9 +2105,6 @@ Test262Error: Expected a Test262Error to be thrown but no exception was thrown a
 minify Error: tasks/coverage/test262/test/language/statements/class/elements/fields-computed-name-static-computed-var-propname-prototype.js
 Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
 
-minify Error: tasks/coverage/test262/test/language/statements/class/elements/fields-computed-name-static-propname-prototype.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
 transform Error: tasks/coverage/test262/test/language/statements/class/elements/nested-derived-cls-direct-eval-err-contains-supercall-1.js
 Test262Error: Expected a SyntaxError but got a ReferenceError
 
@@ -2172,9 +2136,6 @@ Test262Error: Expected a SyntaxError but got a ReferenceError
 transform Error: tasks/coverage/test262/test/language/statements/class/elements/nested-private-direct-eval-err-contains-arguments.js
 Test262Error: Expected a SyntaxError to be thrown but no exception was thrown at all
 
-minify Error: tasks/coverage/test262/test/language/statements/class/elements/private-accessor-is-visible-in-computed-properties.js
-SyntaxError: Private field '#f' must be declared in an enclosing class
-
 transform Error: tasks/coverage/test262/test/language/statements/class/elements/private-async-generator-method-name.js
 Test262Error: Expected SameValue(«"_method"», «"#method"») to be true
 
@@ -2196,12 +2157,6 @@ Test262Error: Expected a SyntaxError but got a ReferenceError
 transform Error: tasks/coverage/test262/test/language/statements/class/elements/private-direct-eval-err-contains-arguments.js
 Test262Error: Expected a SyntaxError to be thrown but no exception was thrown at all
 
-minify Error: tasks/coverage/test262/test/language/statements/class/elements/private-field-is-visible-in-computed-properties.js
-SyntaxError: Private field '#f' must be declared in an enclosing class
-
-minify Error: tasks/coverage/test262/test/language/statements/class/elements/private-field-with-initialized-id-is-visible-in-computed-properties.js
-SyntaxError: Private field '#f' must be declared in an enclosing class
-
 transform Error: tasks/coverage/test262/test/language/statements/class/elements/private-generator-method-name.js
 Test262Error: Expected SameValue(«"_method"», «"#method"») to be true
 
@@ -2216,9 +2171,6 @@ Test262Error: Expected a TypeError to be thrown but no exception was thrown at a
 
 minify Error: tasks/coverage/test262/test/language/statements/class/elements/private-method-double-initialisation.js
 Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
-minify Error: tasks/coverage/test262/test/language/statements/class/elements/private-method-is-visible-in-computed-properties.js
-SyntaxError: Private field '#m' must be declared in an enclosing class
 
 transform Error: tasks/coverage/test262/test/language/statements/class/elements/private-methods/prod-private-async-generator.js
 Test262Error: function name inside constructor Expected SameValue(«"_m"», «"#m"») to be true
@@ -2255,12 +2207,6 @@ Test262Error: Expected SameValue(«"undefinedtest"», «"test262test"») to be t
 
 codegen Error: tasks/coverage/test262/test/language/statements/class/static-init-arguments-label.js
 SyntaxError: 'arguments' is not allowed in class field initializer or static initialization block
-
-minify Error: tasks/coverage/test262/test/language/statements/class/static-method-gen-non-configurable-err.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
-
-minify Error: tasks/coverage/test262/test/language/statements/class/static-method-non-configurable-err.js
-Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
 
 minify Error: tasks/coverage/test262/test/language/statements/class/subclass/builtin-objects/Proxy/no-prototype-throws.js
 Test262Error: Expected a TypeError to be thrown but no exception was thrown at all
@@ -2780,9 +2726,6 @@ Test262Error: Expected a ReferenceError to be thrown but no exception was thrown
 
 minify Error: tasks/coverage/test262/test/language/statements/for-of/scope-head-lex-open.js
 Test262Error: Expected a ReferenceError to be thrown but no exception was thrown at all
-
-codegen Error: tasks/coverage/test262/test/language/statements/function/dstr/ary-ptrn-elem-ary-empty-iter.js
-timeout: global
 
 minify Error: tasks/coverage/test262/test/language/statements/function/dstr/ary-ptrn-elem-id-init-fn-name-class.js
 Test262Error: Expected SameValue(«"xCls"», «"xCls"») to be false

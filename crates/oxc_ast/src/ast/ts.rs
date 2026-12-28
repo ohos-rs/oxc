@@ -49,6 +49,7 @@ use super::{ets::*, js::*, literal::*};
     add_fields(decorators = EmptyArray, name = This, optional = False),
     field_order(decorators, name, optional, type_annotation, span),
 )]
+#[ts]
 pub struct TSThisParameter<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -82,6 +83,7 @@ pub struct TSThisParameter<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSEnumDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -121,6 +123,7 @@ pub struct TSEnumDeclaration<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSEnumBody<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -150,6 +153,7 @@ pub struct TSEnumBody<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(add_fields(computed = TSEnumMemberComputed))]
+#[ts]
 pub struct TSEnumMember<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -175,6 +179,7 @@ pub struct TSEnumMember<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSEnumMemberName<'a> {
     Identifier(Box<'a, IdentifierName<'a>>) = 0,
     String(Box<'a, StringLiteral<'a>>) = 1,
@@ -198,6 +203,7 @@ pub enum TSEnumMemberName<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeAnnotation<'a> {
     pub node_id: Cell<NodeId>,
     /// Starts at the `:` token and ends at the end of the type annotation.
@@ -224,6 +230,7 @@ pub struct TSTypeAnnotation<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSLiteralType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -235,6 +242,7 @@ pub struct TSLiteralType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSLiteral<'a> {
     BooleanLiteral(Box<'a, BooleanLiteral>) = 0,
     NumericLiteral(Box<'a, NumericLiteral<'a>>) = 1,
@@ -259,6 +267,7 @@ pub enum TSLiteral<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSType<'a> {
     // Keyword
     TSAnyKeyword(Box<'a, TSAnyKeyword>) = 0,
@@ -320,6 +329,7 @@ pub enum TSType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSConditionalType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -349,6 +359,7 @@ pub struct TSConditionalType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSUnionType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -373,6 +384,7 @@ pub struct TSUnionType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSIntersectionType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -393,6 +405,7 @@ pub struct TSIntersectionType<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(via = TSParenthesizedTypeConverter)]
+#[ts]
 pub struct TSParenthesizedType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -412,6 +425,7 @@ pub struct TSParenthesizedType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeOperator<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -424,6 +438,7 @@ pub struct TSTypeOperator<'a> {
 #[ast]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[generate_derive(CloneIn, Dummy, ContentEq, ESTree)]
+#[ts]
 pub enum TSTypeOperatorOperator {
     Keyof = 0,
     Unique = 1,
@@ -445,6 +460,7 @@ pub enum TSTypeOperatorOperator {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSArrayType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -466,6 +482,7 @@ pub struct TSArrayType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSIndexedAccessType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -486,6 +503,7 @@ pub struct TSIndexedAccessType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTupleType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -507,6 +525,7 @@ pub struct TSTupleType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSNamedTupleMember<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -528,6 +547,7 @@ pub struct TSNamedTupleMember<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSOptionalType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -546,6 +566,7 @@ pub struct TSOptionalType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSRestType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -563,6 +584,7 @@ pub struct TSRestType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSTupleElement<'a> {
     // Discriminants start at 64, so that `TSTupleElement::is_ts_type` is a single
     // bitwise AND operation on the discriminant (`discriminant & 63 != 0`).
@@ -586,6 +608,7 @@ pub enum TSTupleElement<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSAnyKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -604,6 +627,7 @@ pub struct TSAnyKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSStringKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -622,6 +646,7 @@ pub struct TSStringKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSBooleanKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -640,6 +665,7 @@ pub struct TSBooleanKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSNumberKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -659,6 +685,7 @@ pub struct TSNumberKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSNeverKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -681,6 +708,7 @@ pub struct TSNeverKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSIntrinsicKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -701,6 +729,7 @@ pub struct TSIntrinsicKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSUnknownKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -720,6 +749,7 @@ pub struct TSUnknownKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSNullKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -741,6 +771,7 @@ pub struct TSNullKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSUndefinedKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -750,6 +781,7 @@ pub struct TSUndefinedKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSVoidKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -759,6 +791,7 @@ pub struct TSVoidKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSSymbolKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -768,6 +801,7 @@ pub struct TSSymbolKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSThisType {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -777,6 +811,7 @@ pub struct TSThisType {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSObjectKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -786,6 +821,7 @@ pub struct TSObjectKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSBigIntKeyword {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -806,6 +842,7 @@ pub struct TSBigIntKeyword {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeReference<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -821,6 +858,7 @@ pub struct TSTypeReference<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSTypeName<'a> {
     IdentifierReference(Box<'a, IdentifierReference<'a>>) = 0,
     QualifiedName(Box<'a, TSQualifiedName<'a>>) = 1,
@@ -840,6 +878,7 @@ pub enum TSTypeName<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSQualifiedName<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -851,6 +890,7 @@ pub struct TSQualifiedName<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeParameterInstantiation<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -880,6 +920,7 @@ pub struct TSTypeParameterInstantiation<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeParameter<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -901,6 +942,7 @@ pub struct TSTypeParameter<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeParameterDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -920,6 +962,7 @@ pub struct TSTypeParameterDeclaration<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeAliasDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -941,6 +984,7 @@ pub struct TSTypeAliasDeclaration<'a> {
 #[ast]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[generate_derive(CloneIn, Dummy, ContentEq, ESTree)]
+#[ts]
 pub enum TSAccessibility {
     Private = 0,
     Protected = 1,
@@ -962,6 +1006,7 @@ pub enum TSAccessibility {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[plural(TSClassImplementsList)]
+#[ts]
 pub struct TSClassImplements<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -990,6 +1035,7 @@ pub struct TSClassImplements<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSInterfaceDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1017,6 +1063,7 @@ pub struct TSInterfaceDeclaration<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSInterfaceBody<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1042,11 +1089,14 @@ pub struct TSInterfaceBody<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
-#[estree(add_fields(accessibility = Null, r#static = False))]
+#[estree(
+    add_fields(computed = PropertyKeyComputed, accessibility = Null, r#static = False),
+    field_order(computed, optional, readonly, key, type_annotation, accessibility, r#static, span),
+)]
+#[ts]
 pub struct TSPropertySignature<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
-    pub computed: bool,
     pub optional: bool,
     pub readonly: bool,
     pub key: PropertyKey<'a>,
@@ -1057,6 +1107,7 @@ pub struct TSPropertySignature<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSSignature<'a> {
     TSIndexSignature(Box<'a, TSIndexSignature<'a>>) = 0,
     TSPropertySignature(Box<'a, TSPropertySignature<'a>>) = 1,
@@ -1087,6 +1138,7 @@ pub enum TSSignature<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(add_fields(accessibility = Null))]
+#[ts]
 pub struct TSIndexSignature<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1102,6 +1154,7 @@ pub struct TSIndexSignature<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSCallSignatureDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1117,6 +1170,7 @@ pub struct TSCallSignatureDeclaration<'a> {
 #[ast]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[generate_derive(CloneIn, Dummy, ContentEq, ESTree)]
+#[ts]
 pub enum TSMethodSignatureKind {
     Method = 0,
     Get = 1,
@@ -1139,12 +1193,23 @@ pub enum TSMethodSignatureKind {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
-#[estree(add_fields(accessibility = Null, readonly = False, r#static = False))]
+#[estree(
+    add_fields(
+        computed = PropertyKeyComputed,
+        accessibility = Null,
+        readonly = False,
+        r#static = False,
+    ),
+    field_order(
+        key, computed, optional, kind, type_parameters, params, return_type, accessibility,
+        readonly, r#static, span,
+    ),
+)]
+#[ts]
 pub struct TSMethodSignature<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
     pub key: PropertyKey<'a>,
-    pub computed: bool,
     pub optional: bool,
     pub kind: TSMethodSignatureKind,
     #[scope(enter_before)]
@@ -1163,6 +1228,7 @@ pub struct TSMethodSignature<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSConstructSignatureDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1181,6 +1247,7 @@ pub struct TSConstructSignatureDeclaration<'a> {
     add_fields(decorators = EmptyArray, optional = False),
     field_order(decorators, name, optional, type_annotation, span),
 )]
+#[ts]
 pub struct TSIndexSignatureName<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1192,6 +1259,7 @@ pub struct TSIndexSignatureName<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSInterfaceHeritage<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1224,6 +1292,7 @@ pub struct TSInterfaceHeritage<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypePredicate<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1243,6 +1312,7 @@ pub struct TSTypePredicate<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSTypePredicateName<'a> {
     Identifier(Box<'a, IdentifierName<'a>>) = 0,
     This(Box<'a, TSThisType>) = 1,
@@ -1273,7 +1343,8 @@ pub enum TSTypePredicateName<'a> {
         export interface TSModuleDeclaration extends Span {
             type: 'TSModuleDeclaration';
             id: BindingIdentifier | StringLiteral | TSQualifiedName;
-            body: TSModuleBlock | null;
+            body?: TSModuleBlock;
+            attributes?: Array<ImportAttribute>;
             kind: TSModuleDeclarationKind;
             declare: boolean;
             global: false;
@@ -1281,10 +1352,12 @@ pub enum TSTypePredicateName<'a> {
         }
     "
 )]
+#[ts]
 pub struct TSExternalModuleDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
     pub id: StringLiteral<'a>,
+    pub attributes: Option<Box<'a, WithClause<'a>>>,
     #[scope(enter_before)]
     pub body: Option<Box<'a, TSModuleBlock<'a>>>,
     pub declare: bool,
@@ -1312,6 +1385,7 @@ pub struct TSExternalModuleDeclaration<'a> {
     ts_alias = "TSModuleDeclaration",
     via = TSNamespaceDeclarationConverter
 )]
+#[ts]
 pub struct TSNamespaceDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1327,6 +1401,7 @@ pub struct TSNamespaceDeclaration<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[generate_derive(CloneIn, Dummy, ContentEq, ESTree)]
 #[estree(no_ts_def)]
+#[ts]
 pub enum TSNamespaceDeclarationKind {
     /// `module Foo {}`
     Module = 0,
@@ -1339,6 +1414,7 @@ pub enum TSNamespaceDeclarationKind {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
 #[estree(no_ts_def)]
+#[ts]
 pub enum TSNamespaceDeclarationBody<'a> {
     TSNamespaceDeclaration(Box<'a, TSNamespaceDeclaration<'a>>) = 0,
     TSModuleBlock(Box<'a, TSModuleBlock<'a>>) = 1,
@@ -1368,6 +1444,7 @@ pub enum TSNamespaceDeclarationBody<'a> {
     add_fields(id = TSGlobalDeclarationId, kind = Global, global = True),
     field_order(id, body, kind, declare, global, span),
 )]
+#[ts]
 pub struct TSGlobalDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1385,6 +1462,7 @@ pub struct TSGlobalDeclaration<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSModuleBlock<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1397,6 +1475,7 @@ pub struct TSModuleBlock<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeLiteral<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1420,6 +1499,7 @@ pub struct TSTypeLiteral<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSInferType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1440,6 +1520,7 @@ pub struct TSInferType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeQuery<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1456,6 +1537,7 @@ pub struct TSTypeQuery<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSTypeQueryExprName<'a> {
     /// `type foo = typeof import('foo')`
     TSImportType(Box<'a, TSImportType<'a>>) = 3,
@@ -1478,6 +1560,7 @@ pub enum TSTypeQueryExprName<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSImportType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1499,6 +1582,7 @@ pub struct TSImportType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSImportTypeQualifier<'a> {
     Identifier(Box<'a, IdentifierName<'a>>) = 0,
     QualifiedName(Box<'a, TSImportTypeQualifiedName<'a>>) = 1,
@@ -1512,6 +1596,7 @@ pub enum TSImportTypeQualifier<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(rename = "TSQualifiedName")]
+#[ts]
 pub struct TSImportTypeQualifiedName<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1532,6 +1617,7 @@ pub struct TSImportTypeQualifiedName<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSFunctionType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1568,6 +1654,7 @@ pub struct TSFunctionType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSConstructorType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1605,6 +1692,7 @@ pub struct TSConstructorType<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(field_order(key, constraint, name_type, type_annotation, optional, readonly, span))]
+#[ts]
 pub struct TSMappedType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1645,6 +1733,7 @@ pub struct TSMappedType<'a> {
 #[ast]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[generate_derive(CloneIn, Dummy, ContentEq, ESTree)]
+#[ts]
 pub enum TSMappedTypeModifierOperator {
     /// e.g. `?` in `{ [P in K]?: T }`
     #[estree(via = True)]
@@ -1672,6 +1761,7 @@ pub enum TSMappedTypeModifierOperator {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTemplateLiteralType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1685,6 +1775,7 @@ pub struct TSTemplateLiteralType<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSAsExpression<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1708,6 +1799,7 @@ pub struct TSAsExpression<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSSatisfiesExpression<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1729,6 +1821,7 @@ pub struct TSSatisfiesExpression<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSTypeAssertion<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1740,6 +1833,7 @@ pub struct TSTypeAssertion<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSImportEqualsDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1763,6 +1857,7 @@ pub struct TSImportEqualsDeclaration<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetAddress, GetNodeId, GetSpan, GetSpanMut)]
+#[ts]
 pub enum TSModuleReference<'a> {
     ExternalModuleReference(Box<'a, TSExternalModuleReference<'a>>) = 0,
     IdentifierReference(Box<'a, IdentifierReference<'a>>) = 1,
@@ -1773,6 +1868,7 @@ pub enum TSModuleReference<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSExternalModuleReference<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1797,6 +1893,7 @@ pub struct TSExternalModuleReference<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSNonNullExpression<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1845,6 +1942,7 @@ pub struct Decorator<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSExportAssignment<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1863,6 +1961,7 @@ pub struct TSExportAssignment<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSNamespaceExportDeclaration<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1883,6 +1982,7 @@ pub struct TSNamespaceExportDeclaration<'a> {
 #[derive(Debug)]
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
+#[ts]
 pub struct TSInstantiationExpression<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1915,6 +2015,7 @@ pub enum ImportOrExportKind {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(rename = "TSJSDocNullableType")]
+#[ts]
 pub struct JSDocNullableType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1929,6 +2030,7 @@ pub struct JSDocNullableType<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(rename = "TSJSDocNonNullableType")]
+#[ts]
 pub struct JSDocNonNullableType<'a> {
     pub node_id: Cell<NodeId>,
     pub span: Span,
@@ -1942,6 +2044,7 @@ pub struct JSDocNonNullableType<'a> {
 #[generate_derive(CloneIn, Dummy, ReplaceWith, TakeIn)]
 #[generate_derive(ContentEq, ESTree, GetNodeId, GetSpan, GetSpanMut, UnstableAddress)]
 #[estree(rename = "TSJSDocUnknownType")]
+#[ts]
 pub struct JSDocUnknownType {
     pub node_id: Cell<NodeId>,
     pub span: Span,

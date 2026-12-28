@@ -310,16 +310,12 @@ impl ConfigStoreBuilder {
             builder = builder.with_filter(&filter);
         }
 
-        {
-            let all_rules = builder.get_all_rules();
-
-            configured_rules.override_rules(
-                &mut builder.rules,
-                &mut builder.external_rules,
-                &all_rules,
-                external_plugin_store,
-            )?;
-        }
+        configured_rules.override_rules(
+            &mut builder.rules,
+            &mut builder.external_rules,
+            builder.config.plugins,
+            external_plugin_store,
+        )?;
 
         Ok(builder)
     }
@@ -356,31 +352,6 @@ impl ConfigStoreBuilder {
     #[inline]
     pub fn plugins(&self) -> LintPlugins {
         self.config.plugins
-    }
-
-    #[inline]
-    pub fn type_aware(&self) -> Option<bool> {
-        self.config.options.type_aware
-    }
-
-    #[inline]
-    pub fn type_check(&self) -> Option<bool> {
-        self.config.options.type_check
-    }
-
-    #[inline]
-    pub fn deny_warnings(&self) -> Option<bool> {
-        self.config.options.deny_warnings
-    }
-
-    #[inline]
-    pub fn max_warnings(&self) -> Option<usize> {
-        self.config.options.max_warnings
-    }
-
-    #[inline]
-    pub fn report_unused_disable_directives(&self) -> Option<AllowWarnDeny> {
-        self.config.options.report_unused_disable_directives
     }
 
     /// Applies option overrides, preserving configured values for unspecified options.
@@ -435,41 +406,17 @@ impl ConfigStoreBuilder {
         self
     }
 
-    /// Warn/Deny a let of rules based on some predicate. Rules already in `self.rules` get
-    /// re-configured, while those that are not are added. Affects rules where `query` returns
-    /// `true`.
-    fn get_all_rules(&self) -> Vec<RuleEnum> {
-        self.get_all_rules_for_plugins(None)
-    }
-
-    fn get_all_rules_for_plugins(&self, override_plugins: Option<LintPlugins>) -> Vec<RuleEnum> {
-        let builtin_plugins = if let Some(override_plugins) = override_plugins {
-            self.config.plugins | override_plugins
-        } else {
-            self.config.plugins
-        };
-
-        if builtin_plugins.is_all() {
-            RULES.clone()
-        } else {
-            RULES
-                .iter()
-                .filter(|rule| {
-                    LintPlugins::try_from(rule.plugin_name())
-                        .is_ok_and(|plugin_flag| builtin_plugins.contains(plugin_flag))
-                })
-                .cloned()
-                .collect()
-        }
-    }
-
+    /// Set the severity for matching rules from enabled plugins, preserving existing options.
     fn upsert_where<F>(&mut self, severity: AllowWarnDeny, query: F)
     where
         F: Fn(&&RuleEnum) -> bool,
     {
-        let all_rules = self.get_all_rules();
-        // NOTE: we may want to warn users if they're configuring a rule that does not exist.
-        let rules_to_configure = all_rules.iter().filter(query);
+        let plugins = self.config.plugins;
+        let rules_to_configure = RULES.iter().filter(query).filter(|rule| {
+            plugins.is_all()
+                || LintPlugins::try_from(rule.plugin_name())
+                    .is_ok_and(|plugin| plugins.contains(plugin))
+        });
         for rule in rules_to_configure {
             // If the rule is already in the list, just update its severity.
             // Otherwise, add it to the map.
@@ -535,13 +482,14 @@ impl ConfigStoreBuilder {
                 let mut rules_map = FxHashMap::default();
                 let mut external_rules_map = FxHashMap::default();
 
-                let all_rules = self.get_all_rules_for_plugins(override_config.plugins);
+                let plugins = self.config.plugins
+                    | override_config.plugins.unwrap_or_else(LintPlugins::empty);
 
                 // Resolve rules for this override
                 override_config.rules.override_rules(
                     &mut rules_map,
                     &mut external_rules_map,
-                    &all_rules,
+                    plugins,
                     external_plugin_store,
                 )?;
 

@@ -874,6 +874,47 @@ where
 }
 
 #[cold]
+pub fn todo_build_hir_lower_expression_handle_big_int_literal_expressions<L, T>(
+    labels: T,
+) -> OxcDiagnostic
+where
+    L: Into<oxc_diagnostics::LabeledSpan>,
+    T: IntoIterator<Item = L>,
+{
+    diagnostic(ErrorCategory::Todo, "(BuildHIR::lowerExpression) Handle BigIntLiteral expressions")
+        .with_labels(labels)
+}
+
+#[cold]
+pub fn todo_build_hir_lower_expression_handle_tagged_template_with_interpolations<L, T>(
+    labels: T,
+) -> OxcDiagnostic
+where
+    L: Into<oxc_diagnostics::LabeledSpan>,
+    T: IntoIterator<Item = L>,
+{
+    diagnostic(
+        ErrorCategory::Todo,
+        "(BuildHIR::lowerExpression) Handle tagged template with interpolations",
+    )
+    .with_labels(labels)
+}
+
+#[cold]
+pub fn todo_build_hir_lower_expression_handle_tagged_template_where_cooked_value_different_from_raw_value<
+    L,
+    T,
+>(
+    labels: T,
+) -> OxcDiagnostic
+where
+    L: Into<oxc_diagnostics::LabeledSpan>,
+    T: IntoIterator<Item = L>,
+{
+    diagnostic(ErrorCategory::Todo, "(BuildHIR::lowerExpression) Handle tagged template where cooked value is different from raw value").with_labels(labels)
+}
+
+#[cold]
 pub fn todo_build_hir_lower_expression_handle_yield_expression_expressions<L, T>(
     labels: T,
 ) -> OxcDiagnostic
@@ -2520,7 +2561,7 @@ pub fn derived_state_in_effect_from_dependencies(
             "This reactive value contributes to the derived state"
         };
         diagnostic.labels.push(span.label(label));
-        diagnostic.labels.extend(dependency_spans.map(Into::into));
+        diagnostic.labels.extend(dependency_spans.map(LabeledSpan::from));
     }
     diagnostic
 }

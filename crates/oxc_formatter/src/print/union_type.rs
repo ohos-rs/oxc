@@ -26,7 +26,10 @@ use crate::{
     },
     parentheses::NeedsParentheses,
     print::FormatWrite,
-    utils::{suppressed::write_suppressed_expression, typecast::outer_leading_comments_len},
+    utils::{
+        suppressed::write_suppressed_expression,
+        typecast::{BindingComment, outer_leading_comments_len},
+    },
     write,
 };
 
@@ -294,7 +297,7 @@ impl LeadingCommentsInfo {
             info.has_own_line_comment |= comment.preceded_by_newline();
             info.has_end_of_line_comment |= comment.followed_by_newline();
             info.has_line_ending_trailing_non_jsdoc_block_comment |= comment.is_block()
-                && comment.is_trailing()
+                && !comment.preceded_by_newline()
                 && comment.followed_by_newline()
                 && !is_jsdoc_comment(comment);
             info.has_line_ending_trailing_jsdoc_comment |=
@@ -307,7 +310,7 @@ impl LeadingCommentsInfo {
 /// A trailing (same-line start) jsdoc comment that ends its source line;
 /// NOT own-line (that vocabulary means preceded by a newline, see `formatter/trivia.rs`)
 pub fn is_line_ending_trailing_jsdoc_comment(comment: &Comment) -> bool {
-    is_jsdoc_comment(comment) && comment.is_trailing() && comment.followed_by_newline()
+    is_jsdoc_comment(comment) && !comment.preceded_by_newline() && comment.followed_by_newline()
 }
 
 pub fn should_hug_type(node: &AstNode<'_, '_, TSUnionType<'_>>, f: &JsFormatter<'_, '_>) -> bool {
@@ -433,6 +436,9 @@ fn single_plain_member<'a, 'b>(union: &'b TSUnionType<'a>) -> Option<&'b TSType<
 
 /// Whether an alias-level union prints inline through the hug shortcut (`X | null`),
 /// with no break or indentation of its own.
+///
+/// This and [`alias_union_breaks_after_operator`] are asked by `AssignmentLike::layout` and again by `TSUnionType::write`,
+/// and must answer the same: no comment before the union may print in between.
 fn alias_union_hugs(union: &AstNode<'_, '_, TSUnionType<'_>>, f: &JsFormatter<'_, '_>) -> bool {
     if !should_hug_type(union, f) {
         return false;
@@ -520,8 +526,8 @@ fn format_union_types<'a>(
         {
             write_suppressed_expression(
                 element_span,
-                element_span.start,
                 element.needs_parentheses(f),
+                BindingComment::Outside,
                 f,
             );
         } else if should_hug {
@@ -573,7 +579,9 @@ fn format_union_types<'a>(
             // The asymmetry is an attachment artifact on Prettier's side:
             // only its trailing-comment printer preserves the empty line (`printTrailingComment`),
             // and this comment attaches as trailing there, leading in binary-like chains.
-            if f.comments().has_leading_own_line_comment(next_node_span.start) {
+            //
+            // A block comment on the line of the `|` stays behind it, with the next member.
+            if f.comments().has_line_or_own_line_comment(next_node_span.start) {
                 let comments = f.context().comments().comments_before(next_node_span.start);
                 FormatTrailingComments::Comments(comments).fmt(f);
             }

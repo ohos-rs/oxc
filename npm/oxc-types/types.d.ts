@@ -115,23 +115,43 @@ export interface ObjectExpression extends Span {
   parent?: Node;
 }
 
-export type ObjectPropertyKind = ObjectProperty | SpreadElement;
+export type ObjectPropertyKind = ObjectProperty | ObjectMethodProperty | SpreadElement;
 
 export interface ObjectProperty extends Span {
   type: "Property";
   kind: PropertyKind;
   key: PropertyKey;
   value: Expression;
-  method: boolean;
+  method: false;
   shorthand: boolean;
   computed: boolean;
   optional?: false;
   parent?: Node;
 }
 
-export type PropertyKey = IdentifierName | PrivateIdentifier | Expression;
+export interface ObjectMethodProperty extends Span {
+  type: "Property";
+  kind: ObjectMethodKind;
+  key: PropertyKey;
+  value: Function;
+  method: boolean;
+  shorthand: false;
+  computed: boolean;
+  optional?: false;
+  parent?: Node;
+}
 
-export type PropertyKind = "init" | "get" | "set" | "etsEquals";
+export type ObjectMethodKind = "init" | "get" | "set";
+
+export type PropertyKey =
+  | IdentifierName
+  | StringLiteral
+  | NumericLiteral
+  | BigIntLiteral
+  | PrivateIdentifier
+  | Expression;
+
+export type PropertyKind = "init" | "etsEquals";
 
 export interface TemplateLiteral extends Span {
   type: "TemplateLiteral";
@@ -304,7 +324,7 @@ export type AssignmentTargetPattern = ArrayAssignmentTarget | ObjectAssignmentTa
 export interface ArrayAssignmentTarget extends Span {
   type: "ArrayPattern";
   decorators?: [];
-  elements: Array<AssignmentTargetMaybeDefault | AssignmentTargetRest | null>;
+  elements: Array<ArrayAssignmentTargetElement | AssignmentTargetRest>;
   optional?: false;
   typeAnnotation?: null;
   parent?: Node;
@@ -328,6 +348,8 @@ export interface AssignmentTargetRest extends Span {
   value?: null;
   parent?: Node;
 }
+
+export type ArrayAssignmentTargetElement = null | AssignmentTargetMaybeDefault;
 
 export type AssignmentTargetMaybeDefault = AssignmentTargetWithDefault | AssignmentTarget;
 
@@ -647,11 +669,13 @@ export interface BindingProperty extends Span {
 export interface ArrayPattern extends Span {
   type: "ArrayPattern";
   decorators?: [];
-  elements: Array<BindingPattern | BindingRestElement | null>;
+  elements: Array<ArrayPatternElement | BindingRestElement>;
   optional?: false;
   typeAnnotation?: TSTypeAnnotation | null;
   parent?: Node;
 }
+
+export type ArrayPatternElement = null | BindingPattern;
 
 export interface BindingRestElement extends Span {
   type: "RestElement";
@@ -1542,7 +1566,8 @@ export type TSModuleDeclarationKind = "module" | "namespace";
 export interface TSModuleDeclaration extends Span {
   type: "TSModuleDeclaration";
   id: BindingIdentifier | StringLiteral | TSQualifiedName;
-  body: TSModuleBlock | null;
+  body?: TSModuleBlock;
+  attributes?: Array<ImportAttribute>;
   kind: TSModuleDeclarationKind;
   declare: boolean;
   global: false;
@@ -1799,13 +1824,13 @@ export interface ETSPackageDeclaration extends Span {
 export interface ETSInstanceOfExpression extends Span {
   type: "ETSInstanceOfExpression";
   left: Expression;
-  right: TSType;
+  right?: TSType;
   parent?: Node;
 }
 
 export interface ETSNewClassInstanceExpression extends Span {
   type: "ETSNewClassInstanceExpression";
-  typeAnnotation: TSType;
+  typeAnnotation?: TSType;
   arguments: Array<Argument>;
   hasArguments: boolean;
   parent?: Node;
@@ -1813,14 +1838,14 @@ export interface ETSNewClassInstanceExpression extends Span {
 
 export interface ETSNewArrayInstanceExpression extends Span {
   type: "ETSNewArrayInstanceExpression";
-  typeAnnotation: TSType;
+  typeAnnotation?: TSType;
   dimension: Expression;
   parent?: Node;
 }
 
 export interface ETSNewMultiDimArrayInstanceExpression extends Span {
   type: "ETSNewMultiDimArrayInstanceExpression";
-  typeAnnotation: TSType;
+  typeAnnotation?: TSType;
   dimensions: Array<Expression>;
   parent?: Node;
 }
@@ -1847,7 +1872,7 @@ export interface ETSOverloadDeclaration extends Span {
   key: PropertyKey;
   overloads: Array<Expression>;
   kind: ETSOverloadDeclarationKind;
-  accessibility: TSAccessibility | null;
+  accessibility?: TSAccessibility | null;
   static: boolean;
   abstract: boolean;
   final: boolean;
@@ -1922,6 +1947,7 @@ export type Node =
   | ArrayExpression
   | ObjectExpression
   | ObjectProperty
+  | ObjectMethodProperty
   | TemplateLiteral
   | TaggedTemplateExpression
   | TemplateElement

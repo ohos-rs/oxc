@@ -22,6 +22,28 @@ use crate::{
 use super::{CheckResolver, FileChecker, Head, Relation, relate};
 
 impl FileChecker<'_> {
+    pub(super) fn infer_function(&mut self, func: &oxc_ast::ast::Function<'_>) -> TypeId {
+        let resolver = CheckResolver {
+            env: self.env,
+            type_names: &self.type_names,
+            namespace_imports: &self.namespace_imports,
+            pending: std::cell::RefCell::new(Vec::new()),
+        };
+        let shape = Lowerer::new(&mut self.view.sink, &resolver)
+            .lower_function_shape(&func.params, func.return_type.as_deref());
+        let ty = self.view.push(Type::Function(Box::new(shape)));
+        if let (Some(return_type), Some(body)) = (&func.return_type, &func.body)
+            && !func.r#async
+            && !func.generator
+        {
+            let target = self.lower_ts_type(&return_type.type_annotation);
+            let shadowed = self.bind_params(&func.params);
+            self.check_return_body(target, body, false);
+            self.unbind_params(shadowed);
+        }
+        ty
+    }
+
     pub(super) fn infer(&mut self, expr: &Expression<'_>) -> TypeId {
         match expr {
             Expression::BooleanLiteral(b) => self.fresh(Type::BooleanLiteral(b.value)),
@@ -117,14 +139,28 @@ impl FileChecker<'_> {
                 for property in &object.properties {
                     match property {
                         ObjectPropertyKind::ObjectProperty(prop) => {
-                            let name =
-                                if prop.computed { None } else { property_key_name(&prop.key) };
+                            let name = if prop.key.is_computed() {
+                                None
+                            } else {
+                                property_key_name(&prop.key)
+                            };
                             let value = self.infer(&prop.value);
                             match (name, prop.kind) {
                                 (Some(name), PropertyKind::Init) => {
                                     members.push(Member { name, ty: value, optional: false });
                                 }
                                 _ => inexact = true,
+                            }
+                        }
+                        ObjectPropertyKind::MethodProperty(prop) => {
+                            let ty = self.infer_function(&prop.value);
+                            if prop.kind == oxc_ast::ast::ObjectMethodKind::Method
+                                && !prop.key.is_computed()
+                                && let Some(name) = property_key_name(&prop.key)
+                            {
+                                members.push(Member { name, ty, optional: false });
+                            } else {
+                                inexact = true;
                             }
                         }
                         ObjectPropertyKind::SpreadProperty(spread) => {
@@ -299,27 +335,7 @@ impl FileChecker<'_> {
                 }
                 ty
             }
-            Expression::FunctionExpression(func) => {
-                let resolver = CheckResolver {
-                    env: self.env,
-                    type_names: &self.type_names,
-                    namespace_imports: &self.namespace_imports,
-                    pending: std::cell::RefCell::new(Vec::new()),
-                };
-                let shape = Lowerer::new(&mut self.view.sink, &resolver)
-                    .lower_function_shape(&func.params, func.return_type.as_deref());
-                let ty = self.view.push(Type::Function(Box::new(shape)));
-                if let (Some(return_type), Some(body)) = (&func.return_type, &func.body)
-                    && !func.r#async
-                    && !func.generator
-                {
-                    let target = self.lower_ts_type(&return_type.type_annotation);
-                    let shadowed = self.bind_params(&func.params);
-                    self.check_return_body(target, body, false);
-                    self.unbind_params(shadowed);
-                }
-                ty
-            }
+            Expression::FunctionExpression(func) => self.infer_function(func),
             Expression::CallExpression(call) => {
                 let callee = self.infer(&call.callee);
                 let shape = match self.peel(callee).map(|p| self.view.get(p)) {

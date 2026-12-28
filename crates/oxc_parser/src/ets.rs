@@ -63,10 +63,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     self.error(crate::diagnostics::ets_invalid_annotation_value(property.span()));
                     continue;
                 };
-                if property.shorthand
-                    || property.method
-                    || !matches!(property.kind, PropertyKind::Init | PropertyKind::EtsEquals)
-                {
+                if property.shorthand {
                     self.error(crate::diagnostics::ets_annotation_argument_requires_initializer(
                         property.span,
                     ));
@@ -235,7 +232,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             let identifier = self.parse_identifier_name();
             PropertyKey::StaticIdentifier(self.alloc(identifier))
         } else {
-            let (key, _) = self.parse_property_name();
+            let key = self.parse_property_name();
             key
         };
 

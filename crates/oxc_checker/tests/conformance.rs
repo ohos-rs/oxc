@@ -78,6 +78,14 @@ fn run_tsgo(root: &Path) -> Vec<String> {
     lines
 }
 
+// Normalize checkout-specific module paths before comparing diagnostics from different hosts.
+fn diagnostic_line(line: &str) -> String {
+    let line = line.replace('\\', "/");
+    let Some(end) = line.find("/crates/oxc_checker/tests/conformance/") else { return line };
+    let Some(start) = line[..end].rfind('"') else { return line };
+    line.replace(&line[start + 1..end], "<workspace>")
+}
+
 #[test]
 fn conformance() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/conformance");
@@ -114,9 +122,9 @@ fn conformance() {
             })
             .lines()
             .filter(|l| !l.is_empty())
-            .map(str::to_string)
+            .map(diagnostic_line)
             .collect();
-        let actual = render_ours(case);
+        let actual: Vec<_> = render_ours(case).iter().map(|line| diagnostic_line(line)).collect();
 
         let matched: Vec<&String> = actual.iter().filter(|l| expected.contains(l)).collect();
         let missing: Vec<&String> = expected.iter().filter(|l| !actual.contains(l)).collect();

@@ -1,12 +1,12 @@
 use oxc_simd::{Cpu, cpu_multiversion};
 
-use crate::{error::DiagCode, token::TokenKind};
+use crate::token::TokenKind;
 
 use crate::pipeline::{
     bitmap::{Bitmap, Bitmaps},
     bytes::{is_id_start, is_word, line_break_in},
     disambiguate::DisambiguateState,
-    find::find,
+    find::find_set,
     lanes::Lanes,
     lex::Lex,
     source::Source,
@@ -25,7 +25,7 @@ use super::{
 enum AngleVerdict {
     TypeParams,
     Jsx,
-    Ambiguous { gt: usize, lp: usize },
+    Ambiguous,
 }
 
 #[cpu_multiversion]
@@ -34,7 +34,6 @@ pub(super) fn jsx_over_type_params(
     lex: Lex,
     lt: usize,
     name_pos: usize,
-    lanes: &mut Lanes,
     disambiguate: &mut DisambiguateState,
     cpu: impl Cpu,
 ) -> bool {
@@ -44,13 +43,7 @@ pub(super) fn jsx_over_type_params(
     match ts_angle_verdict(lex.src, name_pos, lex.bitmaps.word, cpu) {
         AngleVerdict::TypeParams => false,
         AngleVerdict::Jsx => true,
-        AngleVerdict::Ambiguous { gt, lp } => {
-            let (jsx, unterminated) = disambiguate.jsx_over_generic(lex, lt, lp, cpu);
-            if unterminated {
-                lanes.push_diag(lt as u32, (gt + 1 - lt) as u32, DiagCode::UnterminatedJsxElement);
-            }
-            jsx
-        }
+        AngleVerdict::Ambiguous => disambiguate.jsx_over_generic(lex, lt, cpu),
     }
 }
 
@@ -68,9 +61,9 @@ pub(super) fn lex_type_arguments(lex: Lex, s: usize, lanes: &mut Lanes, cpu: imp
     while p < src.len() && depth != 0 {
         // Braces only matter inside a template substitution.
         let q = if subs.is_empty() {
-            find(src, p, OPENER_BYTES, cpu)
+            find_set(src, p, &OPENER_BYTES, [], cpu)
         } else {
-            find(src, p, OPENER8_BYTES, cpu)
+            find_set(src, p, &OPENER8_BYTES, [], cpu)
         };
         if q >= src.len() {
             return src.len();
@@ -133,9 +126,7 @@ fn ts_angle_verdict(src: Source, t: usize, word: Bitmap, cpu: impl Cpu) -> Angle
             p = qq; // `const` was a modifier; advance to the real param
         }
     }
-    while p < src.len() && word.get(p, cpu) {
-        p += 1; // first type-parameter identifier
-    }
+    p = word.next0(p, src.len(), cpu); // first type-parameter identifier
     // The signal may sit behind whitespace (Unicode too) or a comment: `<T /*c*/ extends U>`.
     p = jsx_skip_trivia_fast(src, p, cpu);
     if p >= src.len() {
@@ -148,7 +139,7 @@ fn ts_angle_verdict(src: Source, t: usize, word: Bitmap, cpu: impl Cpu) -> Angle
     if c == b'>' {
         let q = jsx_skip_trivia_fast(src, p + 1, cpu);
         let v = if q < src.len() && src[q] == b'(' {
-            AngleVerdict::Ambiguous { gt: p, lp: q }
+            AngleVerdict::Ambiguous
         } else {
             AngleVerdict::Jsx
         };

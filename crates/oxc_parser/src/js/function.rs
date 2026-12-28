@@ -11,7 +11,7 @@ use crate::{
 
 impl FunctionKind {
     pub(crate) fn is_id_required(self) -> bool {
-        matches!(self, Self::Declaration)
+        matches!(self, Self::Declaration | Self::TSDeclaration)
     }
 
     pub(crate) fn is_expression(self) -> bool {
@@ -60,9 +60,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let saved_ets_switch_depth = self.state.ets_switch_depth;
         self.state.ets_loop_depth = 0;
         self.state.ets_switch_depth = 0;
-        let (directives, statements) = self.context(Context::Return, Context::TopLevel, |p| {
-            p.parse_directives_and_statements(/* in_ts_namespace_body */ false)
-        });
+        let (directives, statements) =
+            self.context(Context::Return, Context::TopLevel | Context::Decorator, |p| {
+                p.parse_directives_and_statements(StatementContext::StatementList)
+            });
         self.state.ets_loop_depth = saved_ets_loop_depth;
         self.state.ets_switch_depth = saved_ets_switch_depth;
 
@@ -80,6 +81,18 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let start = self.cur_start();
         let opening_span = self.cur_token().span();
         self.expect(Kind::LParen);
+        if self.eat(Kind::RParen) {
+            return (
+                None,
+                FormalParameters::boxed(
+                    self.end_span(start),
+                    params_kind,
+                    ArenaVec::new_in(self),
+                    None,
+                    self,
+                ),
+            );
+        }
         let this_param = if self.is_ts && self.at(Kind::This) {
             let param = self.parse_ts_this_parameter();
             if !self.at(Kind::RParen) {
@@ -100,6 +113,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
         let (list, rest) = self.parse_formal_parameters_list(func_kind, opening_span);
         self.expect(Kind::RParen);
+        if params_kind == FormalParameterKind::Signature {
+            self.check_signature_parameters(&list);
+        }
 
         if self.source_type.is_ets_static() {
             let is_arrow = params_kind == FormalParameterKind::ArrowFormalParameters;
@@ -153,6 +169,14 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let formal_parameters =
             FormalParameters::boxed(self.end_span(start), params_kind, list, rest, self);
         (this_param, formal_parameters)
+    }
+
+    fn check_signature_parameters(&mut self, params: &[FormalParameter<'a>]) {
+        for param in params {
+            if param.initializer.is_some() && !param.optional {
+                self.error(diagnostics::parameter_initializer_in_signature(param.span));
+            }
+        }
     }
 
     #[expect(clippy::inline_always)]
@@ -214,9 +238,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     let comma_span = p.cur_token().span();
                     if kind != Kind::Comma {
                         let error = diagnostics::expect_closing_or_separator(
-                            Kind::RParen.to_str(),
-                            Kind::Comma.to_str(),
-                            kind.to_str(),
+                            Kind::RParen,
+                            Kind::Comma,
+                            kind,
                             comma_span,
                             opening_span,
                         );
@@ -253,8 +277,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
 
                     if p.at(Kind::Dot3) {
                         let rest_element = p.parse_rest_element_for_formal_parameter();
-                        let type_annotation =
-                            if p.is_ts { p.parse_ts_type_annotation() } else { None };
+                        let type_annotation = p.parse_ts_type_annotation();
 
                         let are_decorators_allowed = matches!(
                             func_kind,
@@ -458,13 +481,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
         let ctx = self.ctx;
         // `new.target` is allowed in a function's parameters and body (but not arrow
-        // functions, which are parsed via `parse_function_body` directly).
+        // functions, which are parsed via `parse_function_body` directly). Neither is at
+        // the top level, so `await` in them is not top-level `await`.
         self.ctx = self
             .ctx
             .and_in(true)
             .and_await(r#async)
             .and_yield(generator.is_some())
-            .and_new_target(true);
+            .and_new_target(true)
+            .and_top_level(false);
         let type_parameters = self.parse_ts_type_parameters();
         let (this_param, params) = self.parse_formal_parameters(func_kind, param_kind);
         let allow_this_return_type = self.state.ets_allow_this_return_type || this_param.is_some();
@@ -489,14 +514,23 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         } else {
             None
         };
-        self.ctx = self
-            .ctx
-            .and_in(ctx.has_in())
-            .and_await(ctx.has_await())
-            .and_yield(ctx.has_yield())
-            .and_new_target(ctx.has_new_target());
+        self.ctx = ctx;
         if (!self.is_ts || matches!(func_kind, FunctionKind::ObjectMethod)) && body.is_none() {
             return self.fatal_error(diagnostics::expect_function_body(self.end_span(start)));
+        }
+        if body.is_none() {
+            self.check_signature_parameters(&params.items);
+            // Only class members allow parameter decorators, and only on implementations.
+            if matches!(func_kind, FunctionKind::ClassMethod | FunctionKind::Constructor) {
+                let decorators = params
+                    .items
+                    .iter()
+                    .map(|param| &param.decorators)
+                    .chain(params.rest.iter().map(|rest| &rest.decorators));
+                for decorator in decorators.flatten() {
+                    self.error(diagnostics::decorators_are_not_valid_here(decorator.span));
+                }
+            }
         }
         let function_type = match func_kind {
             FunctionKind::Declaration | FunctionKind::DefaultExport => {
@@ -734,9 +768,9 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     | Kind::RBrack
                     | Kind::Colon
                     | Kind::Comma
-            );
+            ) || (self.at(Kind::In) && !self.ctx.has_in());
             if !not_assignment_expr || delegate {
-                self.ctx = self.ctx.union_yield_if(true);
+                self.ctx = self.ctx.and_yield(true);
                 argument = Some(self.parse_assignment_expression_or_higher());
                 self.ctx = self.ctx.and_yield(has_yield);
             }
@@ -767,12 +801,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             Some(BindingIdentifier::new(span, name, self))
         } else {
             if func_kind.is_id_required() {
-                match self.cur_kind() {
-                    Kind::LParen => {
-                        self.error(diagnostics::expect_function_name(self.cur_token().span()));
-                    }
-                    kind if kind.is_reserved_keyword() => self.expect_without_advance(Kind::Ident),
-                    _ => {}
+                if kind == Kind::LParen || (kind == Kind::LAngle && self.is_ts) {
+                    self.error(diagnostics::expect_function_name(self.cur_token().span()));
+                } else if kind.is_reserved_keyword() {
+                    self.expect_without_advance(Kind::Ident);
                 }
             }
 

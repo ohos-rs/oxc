@@ -10,6 +10,8 @@ use tower_lsp_server::gen_lsp_types::{
 };
 use tracing::{debug, error, warn};
 
+use oxc_allocator::AllocatorPool;
+use oxc_formatter::{Source, SourceType};
 use oxc_language_server::{
     Capabilities, ClientMessage, LanguageId, TextDocument, Tool, ToolBuildResult, ToolBuilder,
     ToolRestartChanges, offset_to_position, uri_utils::uri_to_file_path,
@@ -18,9 +20,9 @@ use oxc_language_server::{
 use oxc_span::ExplicitLanguage;
 
 use crate::core::{
-    ConfigScopes, ExternalServices, FormatResult, JsConfigLoaderCb, ResolveOutcome,
+    ConfigScopes, ExternalServices, FormatPlan, FormatResult, JsConfigLoaderCb, Language,
     SourceFormatter, build_global_ignore_matchers, classify_file_with_language, config_discovery,
-    is_ignored, resolve_ignore_paths, utils,
+    is_ignored, resolve_ignore_paths,
 };
 use crate::lsp::options::FormatOptions as LSPFormatOptions;
 use crate::lsp::{create_fake_file_path_from_language_id, get_explicit_language_from_language_id};
@@ -82,12 +84,13 @@ impl ServerFormatterBuilder {
         {
             error!("Failed to setup external services.\n{err}\n");
         }
-        let source_formatter = SourceFormatter::new(num_of_threads)
-            .with_external_services(Some(self.external_services.clone()));
+        let source_formatter =
+            SourceFormatter::new().with_external_services(Some(self.external_services.clone()));
 
         let (formatter, client_message) = ServerFormatter::new(
             root_path.to_path_buf(),
             source_formatter,
+            num_of_threads,
             JsConfigLoaderCb::clone(&self.js_config_loader),
             explicit_config_path,
             options.language.map(super::options::LspLanguage::explicit).or(self.language),
@@ -118,6 +121,8 @@ impl ToolBuilder for ServerFormatterBuilder {
 pub struct ServerFormatter {
     root_path: PathBuf,
     source_formatter: SourceFormatter,
+    /// Pool of allocators. Each document is formatted in an allocator from the pool.
+    allocator_pool: AllocatorPool,
     js_config_loader: JsConfigLoaderCb,
     /// Explicit `fmt.configPath` from LSP settings.
     /// When set, all files use this single config.
@@ -226,47 +231,57 @@ impl Tool for ServerFormatter {
     }
 
     fn run_format(&self, document: TextDocument) -> Result<Vec<TextEdit>, String> {
-        let file_content;
-        let (result, source_text) = if document.uri.scheme().as_str() == "file" {
+        // Work out how to format the document first, and only then create the `Source`.
+        // A document which is unsupported or ignored returns before its text is copied,
+        // or its file is read, and without taking an allocator from the pool.
+        let allocator;
+        let (source, plan) = if document.uri.scheme().as_str() == "file" {
             let Some(path) = uri_to_file_path(document.uri) else {
                 return Err("Invalid file URI".to_string());
             };
 
-            let source_text = if let Some(c) = document.text.as_deref() {
-                c
-            } else {
-                file_content = utils::read_to_string(&path)
-                    .map_err(|e| format!("Failed to read file: {e}"))?;
-                &file_content
-            };
-
-            let Some(result) = self.format_file(
+            let Some(plan) = self.plan_for_file(
                 &path,
-                source_text,
                 get_explicit_language_from_language_id(&document.language_id),
             )?
             else {
                 return Ok(vec![]); // No formatting for this file (unsupported or ignored)
             };
 
-            (result, source_text)
+            allocator = self.allocator_pool.get();
+            let source = if let Some(text) = document.text.as_deref() {
+                // The server owns the document's text, so copy it into the arena
+                Source::from_str(text, SourceType::default(), &allocator)
+            } else {
+                // Read the file directly into the arena
+                Source::read_from_file_with_source_type(&path, SourceType::default(), &allocator)
+                    .map_err(|e| format!("Failed to read file: {e}"))?
+            };
+
+            (source, plan)
         } else {
-            let source_text = document
+            let text = document
                 .text
                 .as_deref()
                 .ok_or_else(|| "In-memory formatting requires content".to_string())?;
 
-            let Some(result) =
-                self.format_in_memory(document.uri, source_text, &document.language_id)?
-            else {
+            let Some(plan) = self.plan_for_in_memory(document.uri, &document.language_id)? else {
                 return Ok(vec![]); // currently not supported
             };
-            (result, source_text)
+
+            // The server owns the document's text, so copy it into the arena
+            allocator = self.allocator_pool.get();
+            let source = Source::from_str(text, SourceType::default(), &allocator);
+
+            (source, plan)
         };
+
+        // Use `block_in_place()` to avoid nested async runtime access
+        let result = tokio::task::block_in_place(|| self.source_formatter.format(source, plan));
 
         // Handle result
         match result {
-            FormatResult::Success { code, is_changed } => {
+            FormatResult::Success { source_text, code, is_changed } => {
                 if !is_changed {
                     return Ok(vec![]);
                 }
@@ -280,9 +295,10 @@ impl Tool for ServerFormatter {
                     replacement.to_string(),
                 )])
             }
-            FormatResult::Error(_) => {
+            FormatResult::Error { diagnostics, .. } => {
                 // Errors should not be returned to the user.
                 // The user probably wanted to format while typing incomplete code.
+                debug!("Failed to format: {diagnostics:?}");
                 Ok(Vec::new())
             }
         }
@@ -293,6 +309,7 @@ impl ServerFormatter {
     pub fn new(
         root_path: PathBuf,
         source_formatter: SourceFormatter,
+        num_of_threads: usize,
         js_config_loader: JsConfigLoaderCb,
         explicit_config_path: Option<PathBuf>,
         language: Option<ExplicitLanguage>,
@@ -308,6 +325,7 @@ impl ServerFormatter {
             Self {
                 root_path,
                 source_formatter,
+                allocator_pool: AllocatorPool::new(num_of_threads),
                 js_config_loader,
                 explicit_config_path,
                 language,
@@ -382,18 +400,17 @@ impl ServerFormatter {
         Arc::clone(&self.state.read().expect("state rwlock poisoned"))
     }
 
-    /// Resolve config and format a file at the given path.
+    /// Resolve config for a file at the given path, and get the plan to format it with.
     /// Returns `None` if the file is unsupported or ignored.
     ///
     /// `language` is given for an in-memory document (from its `languageId`),
     /// which then decides the formatter, see [`crate::core::ConfigResolver::classify`].
-    fn resolve_and_format(
-        &self,
+    fn resolve_plan(
         scopes: &ConfigScopes,
         path: &Path,
-        source_text: &str,
+        language: Option<Language>,
         document_language: Option<ExplicitLanguage>,
-    ) -> Result<Option<FormatResult>, String> {
+    ) -> Result<Option<FormatPlan>, String> {
         let resolver = match scopes.resolve(path) {
             Ok(r) => r,
             Err(err) => {
@@ -410,65 +427,62 @@ impl ServerFormatter {
             return Ok(None);
         }
 
-        let explicit_language = document_language.or(self.language);
-        let strategy = if explicit_language.is_some() {
-            classify_file_with_language(path, explicit_language)
-                .or_else(|| resolver.classify(path, None))
-        } else {
-            // Honor config `associations` and file-name based classification.
-            resolver.classify(path, None)
-        };
+        let explicit_language = document_language;
+        let strategy =
+            if explicit_language.is_some() && path.extension().is_some_and(|ext| ext == "ets") {
+                classify_file_with_language(path, explicit_language)
+                    .or_else(|| resolver.classify(path, language))
+            } else {
+                // Honor config `associations` and file-name based classification.
+                resolver.classify(path, language)
+            };
         let Some(strategy) = strategy else {
             debug!("Unsupported file type for formatting: {}", path.display());
             return Ok(None);
         };
         let plan = match resolver.resolve(path, strategy) {
-            Ok(ResolveOutcome::Format(plan)) => plan,
-            Ok(ResolveOutcome::MissingPlugin(plugin)) => {
-                return Err(format!(
-                    "`{plugin}` plugin is not enabled in resolved config: {}",
-                    path.display()
-                ));
-            }
+            Ok(plan) => plan,
             Err(err) => {
                 return Err(format!("Config resolve error for {}: {err}", path.display()));
             }
         };
         debug!("plan = {plan:?}");
 
-        Ok(Some(tokio::task::block_in_place(|| self.source_formatter.format(source_text, plan))))
+        Ok(Some(plan))
     }
 
-    fn format_file(
+    /// Get the plan to format the file at `path` with.
+    /// Returns `None` if the file is unsupported or ignored.
+    fn plan_for_file(
         &self,
         path: &Path,
-        source_text: &str,
         language: Option<ExplicitLanguage>,
-    ) -> Result<Option<FormatResult>, String> {
+    ) -> Result<Option<FormatPlan>, String> {
         let state = self.snapshot();
         if is_ignored(&state.ignore_matchers, path, false, true) {
             debug!("File is ignored by .prettierignore: {}", path.display());
             return Ok(None);
         }
-        self.resolve_and_format(&state.scopes, path, source_text, language)
+        Self::resolve_plan(&state.scopes, path, None, language.or(self.language))
     }
 
-    fn format_in_memory(
+    /// Get the plan to format an in-memory document with.
+    /// Returns `None` if the document's language is unsupported.
+    fn plan_for_in_memory(
         &self,
         uri: &Uri,
-        source_text: &str,
         language_id: &LanguageId,
-    ) -> Result<Option<FormatResult>, String> {
+    ) -> Result<Option<FormatPlan>, String> {
         let Some(path) = create_fake_file_path_from_language_id(language_id, &self.root_path, uri)
         else {
             debug!("Unsupported language id for in-memory formatting: {language_id:?}");
             return Ok(None);
         };
-        self.resolve_and_format(
+        Self::resolve_plan(
             &self.snapshot().scopes,
             &path,
-            source_text,
-            get_explicit_language_from_language_id(language_id),
+            Language::from_lsp_id(language_id.as_str()),
+            get_explicit_language_from_language_id(language_id).or(self.language),
         )
     }
 }
@@ -538,6 +552,15 @@ fn compute_minimal_text_edit<'a>(
         }
 
         suffix_byte += 1;
+    }
+
+    // The suffix is compared byte by byte, so it can stop inside a multi-byte char
+    // whose trailing bytes match the char on the other side (e.g. `é` C3 A9 vs `©` C2 A9).
+    // Shrink it until both cut points are char boundaries.
+    while !source_text.is_char_boundary(src_len - suffix_byte)
+        || !formatted_text.is_char_boundary(fmt_len - suffix_byte)
+    {
+        suffix_byte -= 1;
     }
 
     let start = prefix_byte as u32;
@@ -639,6 +662,33 @@ mod tests {
         let (start, end, replacement) = compute_minimal_text_edit(src, formatted);
         // Replace 😀 with 😃
         assert_eq!((start, end, replacement), (1, 5, "😃"));
+    }
+
+    #[test]
+    fn test_unicode_shared_trailing_bytes() {
+        // 😀 (F0 9F 98 80) and 🙀 (F0 9F 99 80) share their last byte
+        let src = "a😀b";
+        let formatted = "a🙀b";
+        let (start, end, replacement) = compute_minimal_text_edit(src, formatted);
+        assert_eq!((start, end, replacement), (1, 5, "🙀"));
+
+        // é (C3 A9) and © (C2 A9) share their last byte
+        let (start, end, replacement) = compute_minimal_text_edit("é", "©");
+        assert_eq!((start, end, replacement), (0, 2, "©"));
+    }
+
+    #[test]
+    fn test_unicode_reordered_keys() {
+        // `sortPackageJson` (on by default) moves `name` before `description`
+        let src = "{\n  \"description\": \"café\",\n  \"name\": \"acme©\"\n}\n";
+        let formatted = "{\n  \"name\": \"acme©\",\n  \"description\": \"café\"\n}\n";
+        let (start, end, replacement) = compute_minimal_text_edit(src, formatted);
+
+        let mut applied = src.to_string();
+        applied.replace_range(start as usize..end as usize, replacement);
+        assert_eq!(applied, formatted);
+        offset_to_position(src, start);
+        offset_to_position(src, end);
     }
 
     #[test]
