@@ -25,12 +25,12 @@ impl<'a> IsolatedDeclarations<'a> {
         let mut transformed = Function::boxed(
             func.span,
             func.r#type,
-            func.id.clone_in(self.allocator()),
+            func.id.clone_in_with_semantic_ids(self.allocator()),
             false,
             false,
             declare.unwrap_or_else(|| self.is_declare()),
-            func.type_parameters.clone_in(self.allocator()),
-            func.this_param.clone_in(self.allocator()),
+            func.type_parameters.clone_in_with_semantic_ids(self.allocator()),
+            func.this_param.clone_in_with_semantic_ids(self.allocator()),
             params,
             return_type,
             None,
@@ -41,13 +41,14 @@ impl<'a> IsolatedDeclarations<'a> {
             transformed.r#final = func.r#final;
             transformed.native = func.native;
         }
+        transformed.set_node_id(func.node_id());
         transformed
     }
 
     pub(crate) fn transform_formal_parameter(
         &self,
         param: &FormalParameter<'a>,
-        is_remaining_params_have_required: bool,
+        has_required_param: bool,
         in_private_constructor: bool,
     ) -> Option<FormalParameter<'a>> {
         let pattern = &param.pattern;
@@ -61,9 +62,9 @@ impl<'a> IsolatedDeclarations<'a> {
 
         let is_assignment_pattern = param.initializer.is_some();
         let mut pattern = if let BindingPattern::AssignmentPattern(pattern) = &param.pattern {
-            pattern.left.clone_in(self.allocator())
+            pattern.left.clone_in_with_semantic_ids(self.allocator())
         } else {
-            param.pattern.clone_in(self.allocator())
+            param.pattern.clone_in_with_semantic_ids(self.allocator())
         };
 
         FormalParameterBindingPattern::remove_assignments_from_kind(&mut pattern);
@@ -75,7 +76,9 @@ impl<'a> IsolatedDeclarations<'a> {
             let type_annotation = param
                 .type_annotation
                 .as_ref()
-                .map(|type_annotation| type_annotation.type_annotation.clone_in(self.allocator()))
+                .map(|type_annotation| {
+                    type_annotation.type_annotation.clone_in_with_semantic_ids(self.allocator())
+                })
                 .or_else(|| {
                     let new_type = self.infer_type_from_formal_parameter(param);
                     // A private parameter property on a private constructor needs no
@@ -95,8 +98,7 @@ impl<'a> IsolatedDeclarations<'a> {
                     // marked optional. Preserve annotations whose resolved type is unknown: unlike
                     // TypeScript, isolated declaration emit does not have a type checker available
                     // to determine whether they already include `undefined`.
-                    if (is_remaining_params_have_required
-                        || (param.optional && param.has_modifier()))
+                    if (has_required_param || (param.optional && param.has_modifier()))
                         && !has_explicit_undefined_union_member(&ts_type)
                     {
                         let presence = undefined_presence(&ts_type);
@@ -125,8 +127,7 @@ impl<'a> IsolatedDeclarations<'a> {
                     TSTypeAnnotation::boxed(SPAN, ts_type, self)
                 });
 
-            let optional =
-                param.optional || (!is_remaining_params_have_required && is_assignment_pattern);
+            let optional = param.optional || (!has_required_param && is_assignment_pattern);
             let mut transformed = FormalParameter::new(
                 param.span,
                 [],
@@ -144,6 +145,7 @@ impl<'a> IsolatedDeclarations<'a> {
             if self.is_ets_static {
                 transformed.decorators = param.decorators.clone_in(self.allocator());
             }
+            transformed.set_node_id(param.node_id());
             return Some(transformed);
         }
 
@@ -151,7 +153,7 @@ impl<'a> IsolatedDeclarations<'a> {
             param.span,
             [],
             pattern,
-            param.type_annotation.clone_in(self.allocator()),
+            param.type_annotation.clone_in_with_semantic_ids(self.allocator()),
             None,
             param.optional,
             None,
@@ -162,6 +164,7 @@ impl<'a> IsolatedDeclarations<'a> {
         if self.is_ets_static {
             transformed.decorators = param.decorators.clone_in(self.allocator());
         }
+        transformed.set_node_id(param.node_id());
         Some(transformed)
     }
 
@@ -171,9 +174,11 @@ impl<'a> IsolatedDeclarations<'a> {
         in_private_constructor: bool,
     ) -> ArenaBox<'a, FormalParameters<'a>> {
         if params.kind.is_signature() || (params.rest.is_none() && params.items.is_empty()) {
-            return params.clone_in(self.allocator());
+            return params.clone_in_with_semantic_ids(self.allocator());
         }
 
+        let last_required =
+            params.items.iter().rposition(|item| !item.optional && item.initializer.is_none());
         let items = ArenaVec::from_iter_in(
             params
                 .items
@@ -181,14 +186,9 @@ impl<'a> IsolatedDeclarations<'a> {
                 .enumerate()
                 .filter(|(_, item)| !in_private_constructor || item.has_modifier())
                 .filter_map(|(index, item)| {
-                    let is_remaining_params_have_required = params
-                        .items
-                        .iter()
-                        .skip(index)
-                        .any(|item| !(item.optional || item.initializer.is_some()));
                     self.transform_formal_parameter(
                         item,
-                        is_remaining_params_have_required,
+                        last_required.is_some_and(|last| index <= last),
                         in_private_constructor,
                     )
                 }),
@@ -202,12 +202,15 @@ impl<'a> IsolatedDeclarations<'a> {
         }
 
         let rest = params.rest.as_ref().map(|rest| {
-            let mut rest = rest.clone_in(self.allocator());
+            let mut rest = rest.clone_in_with_semantic_ids(self.allocator());
             FormalParameterBindingPattern::remove_assignments_from_kind(&mut rest.rest.argument);
             rest
         });
 
-        FormalParameters::boxed(params.span, FormalParameterKind::Signature, items, rest, self)
+        let parameters =
+            FormalParameters::boxed(params.span, FormalParameterKind::Signature, items, rest, self);
+        parameters.set_node_id(params.node_id());
+        parameters
     }
 }
 

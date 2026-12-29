@@ -1,7 +1,7 @@
 use itertools::Itertools;
-use oxc_allocator::{Allocator, BitSet, CloneIn};
 use smallvec::SmallVec;
 
+use oxc_allocator::{Allocator, BitSet, CloneIn};
 use oxc_ast::{
     AstKind,
     ast::{
@@ -20,8 +20,7 @@ use oxc_diagnostics::OxcDiagnostic;
 use oxc_index::IndexVec;
 use oxc_macros::declare_oxc_lint;
 use oxc_semantic::{NodeId, Reference, ScopeId, SymbolId};
-use oxc_span::GetSpan;
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 
 use crate::{context::LintContext, rule::Rule, utils::declarator_initializes};
 
@@ -690,8 +689,8 @@ impl NoUselessAssignment {
     fn ambiguous_destructuring_assignments(
         ctx: &LintContext,
         symbol_id: SymbolId,
-    ) -> SmallVec<[NodeId; 1]> {
-        let mut usages = SmallVec::<[DestructuringAssignmentUsage; 1]>::new();
+    ) -> SmallVec<NodeId, 1> {
+        let mut usages = SmallVec::<DestructuringAssignmentUsage, 1>::new();
         for reference in ctx.symbol_references(symbol_id).filter(|reference| reference.is_write()) {
             if let Some(assignment) = Self::get_enclosing_destructuring_assignment(ctx, reference)
                 && usages.last().is_none_or(|usage| usage.node_id != assignment.node_id())
@@ -869,7 +868,7 @@ impl NoUselessAssignment {
         visited.set_bit(block_id.index());
 
         // Track bits we set in THIS block so we can undo them later
-        let mut newly_killed: SmallVec<[usize; 8]> = SmallVec::new();
+        let mut newly_killed: SmallVec<usize, 8> = SmallVec::new();
 
         for op in &cfg_ops[block_id] {
             let compact_idx = op.compact_idx as usize;

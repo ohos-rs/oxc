@@ -1,135 +1,117 @@
-use std::path::PathBuf;
-
-use oxc_allocator::{Allocator, ArenaVec};
+use oxc_allocator::{Allocator, ArenaHashMap, ArenaVec};
 use oxc_ast::ast::*;
 use oxc_data_structures::buffered_vec::BufferedVec;
 use oxc_diagnostics::OxcDiagnostic;
 use oxc_ecmascript::BoundNames;
 use oxc_span::{GetSpan, Span};
+use oxc_str::Str;
 use oxc_syntax::module_record::*;
+use std::path::PathBuf;
 
 use crate::diagnostics;
+
+struct DuplicateExport<'a> {
+    name: Str<'a>,
+    old_span: Span,
+    new_span: Span,
+}
 
 pub struct ModuleRecordBuilder<'a> {
     allocator: &'a Allocator,
     source_type: SourceType,
-    module_record: ModuleRecord<'a>,
+    has_module_syntax: bool,
+    source_path: Option<PathBuf>,
+    ets_annotation_names: ArenaVec<'a, Str<'a>>,
+    ets_local_bindings: ArenaVec<'a, Str<'a>>,
+    return_record: bool,
+    data: Option<ModuleRecordData<'a>>,
+    exported_bindings: ArenaHashMap<'a, Str<'a>, Span>,
+    exported_bindings_duplicated: ArenaVec<'a, DuplicateExport<'a>>,
+    default_export_spans: BufferedVec<Vec<Span>, 1>,
+}
+
+struct ModuleRecordData<'a> {
+    requested_modules: ArenaHashMap<'a, Str<'a>, ArenaVec<'a, RequestedModule>>,
     import_entries: BufferedVec<ArenaVec<'a, ImportEntry<'a>>, 4>,
     dynamic_imports: BufferedVec<ArenaVec<'a, DynamicImport>, 4>,
     import_metas: BufferedVec<ArenaVec<'a, Span>, 4>,
     export_entries: BufferedVec<ArenaVec<'a, ExportEntry<'a>>, 4>,
-    exported_bindings_duplicated: ArenaVec<'a, NameSpan<'a>>,
-    ets_annotation_names: ArenaVec<'a, Str<'a>>,
-    ets_local_bindings: ArenaVec<'a, Str<'a>>,
-    source_path: Option<PathBuf>,
-    /// `default` exports of declarations skipped because their module request is not UTF-8.
-    /// They still count towards the duplicate default export check.
-    skipped_default_exports: ArenaVec<'a, Span>,
+}
+
+impl<'a> ModuleRecordData<'a> {
+    fn add_module_request(
+        &mut self,
+        allocator: &'a Allocator,
+        name: Str<'a>,
+        requested_module: RequestedModule,
+    ) {
+        self.requested_modules
+            .entry(name)
+            .or_insert_with(|| ArenaVec::new_in(&allocator))
+            .push(requested_module);
+    }
 }
 
 impl<'a> ModuleRecordBuilder<'a> {
     pub fn new(
         allocator: &'a Allocator,
         source_type: SourceType,
-        source_path: Option<PathBuf>,
+        build_module_record: bool,
     ) -> Self {
         Self {
             allocator,
             source_type,
-            module_record: ModuleRecord::new(allocator),
-            import_entries: BufferedVec::new(ArenaVec::new_in(&allocator)),
-            dynamic_imports: BufferedVec::new(ArenaVec::new_in(&allocator)),
-            import_metas: BufferedVec::new(ArenaVec::new_in(&allocator)),
-            export_entries: BufferedVec::new(ArenaVec::new_in(&allocator)),
+            has_module_syntax: false,
+            data: (build_module_record || source_type.is_ets_static()).then(|| ModuleRecordData {
+                requested_modules: ArenaHashMap::new_in(allocator),
+                import_entries: BufferedVec::new(ArenaVec::new_in(&allocator)),
+                dynamic_imports: BufferedVec::new(ArenaVec::new_in(&allocator)),
+                import_metas: BufferedVec::new(ArenaVec::new_in(&allocator)),
+                export_entries: BufferedVec::new(ArenaVec::new_in(&allocator)),
+            }),
+            exported_bindings: ArenaHashMap::new_in(allocator),
             exported_bindings_duplicated: ArenaVec::new_in(&allocator),
+            default_export_spans: BufferedVec::new(Vec::new()),
             ets_annotation_names: ArenaVec::new_in(&allocator),
             ets_local_bindings: ArenaVec::new_in(&allocator),
-            source_path,
-            skipped_default_exports: ArenaVec::new_in(&allocator),
+            source_path: None,
+            return_record: build_module_record,
         }
     }
 
-    pub fn build(self) -> (ModuleRecord<'a>, Vec<OxcDiagnostic>) {
-        let Self {
-            allocator,
-            source_type,
-            mut module_record,
-            import_entries,
-            dynamic_imports,
-            import_metas,
-            export_entries,
-            exported_bindings_duplicated,
-            ets_annotation_names,
-            ets_local_bindings,
-            source_path,
-            skipped_default_exports,
-        } = self;
+    pub fn with_source_path(mut self, path: Option<PathBuf>) -> Self {
+        self.source_path = path;
+        self
+    }
+
+    pub fn build(self) -> (Option<ModuleRecord<'a>>, Vec<OxcDiagnostic>) {
+        let mut errors = Self::errors(
+            self.source_type,
+            &self.exported_bindings_duplicated,
+            self.default_export_spans,
+        );
+        let Some(data) = self.data else { return (None, errors) };
 
         // The `ParseModule` algorithm requires `importedBoundNames` (import entries) to be
         // resolved before resolving export entries.
-        module_record.import_entries = import_entries.into_vec();
-        Self::resolve_export_entries(allocator, &mut module_record, export_entries.into_vec());
-        let errors = Self::errors(
-            source_type,
-            &module_record,
-            &exported_bindings_duplicated,
-            &skipped_default_exports,
-            &ets_annotation_names,
-            &ets_local_bindings,
-            source_path.as_ref(),
+        let mut module_record = ModuleRecord {
+            has_module_syntax: self.has_module_syntax,
+            requested_modules: data.requested_modules,
+            exported_bindings: self.exported_bindings,
+            import_entries: data.import_entries.into_vec(),
+            dynamic_imports: data.dynamic_imports.into_vec(),
+            import_metas: data.import_metas.into_vec(),
+            ..ModuleRecord::new(self.allocator)
+        };
+        Self::resolve_export_entries(
+            self.allocator,
+            &mut module_record,
+            data.export_entries.into_vec(),
         );
-        module_record.dynamic_imports = dynamic_imports.into_vec();
-        module_record.import_metas = import_metas.into_vec();
-        (module_record, errors)
-    }
-
-    /// Returns true if the file contains module syntax (import/export declarations or import.meta).
-    pub fn has_module_syntax(&self) -> bool {
-        self.module_record.has_module_syntax
-    }
-
-    fn errors(
-        source_type: SourceType,
-        module_record: &ModuleRecord<'a>,
-        exported_bindings_duplicated: &[NameSpan<'a>],
-        skipped_default_exports: &[Span],
-        ets_annotation_names: &[Str<'a>],
-        ets_local_bindings: &[Str<'a>],
-        source_path: Option<&PathBuf>,
-    ) -> Vec<OxcDiagnostic> {
-        let mut errors = vec![];
-
-        // Skip checking for exports in TypeScript
-        if !source_type.is_typescript() {
-            // It is a Syntax Error if the ExportedNames of ModuleItemList contains any duplicate entries.
-            for name_span in exported_bindings_duplicated {
-                let old_span = module_record.exported_bindings[&name_span.name];
-                errors.push(diagnostics::duplicate_export(
-                    &name_span.name,
-                    name_span.span,
-                    old_span,
-                ));
-            }
-
-            // Multiple default exports
-            // `export default foo`
-            // `export { default }`
-            let default_exports = module_record
-                .local_export_entries
-                .iter()
-                .filter_map(|export_entry| export_entry.export_name.default_export_span())
-                .chain(
-                    module_record
-                        .indirect_export_entries
-                        .iter()
-                        .filter_map(|export_entry| export_entry.export_name.default_export_span()),
-                )
-                .chain(skipped_default_exports.iter().copied());
-            if default_exports.clone().count() > 1 {
-                errors.push(diagnostics::duplicate_default_export(default_exports.collect()));
-            }
-        }
-
+        let source_type = self.source_type;
+        let ets_annotation_names = self.ets_annotation_names;
+        let ets_local_bindings = self.ets_local_bindings;
+        let source_path = self.source_path.as_ref();
         // Static ETS permits repeated exports to be resolved by the semantic
         // phase when they refer to the same local/imported name. It does,
         // however, reject two different names that use the same export alias
@@ -211,28 +193,157 @@ impl<'a> ModuleRecordBuilder<'a> {
             }
         }
 
+        (self.return_record.then_some(module_record), errors)
+    }
+
+    /// Returns true if the file contains module syntax (import/export declarations or import.meta).
+    pub fn has_module_syntax(&self) -> bool {
+        self.has_module_syntax
+    }
+
+    /// Number of dynamic imports recorded.
+    pub fn dynamic_imports_len(&self) -> usize {
+        self.data.as_ref().map_or(0, |data| data.dynamic_imports.len())
+    }
+
+    /// Number of `import.meta`s recorded.
+    pub fn import_metas_len(&self) -> usize {
+        self.data.as_ref().map_or(0, |data| data.import_metas.len())
+    }
+
+    /// Keep the first `dynamic_imports_len` dynamic imports and `import_metas_len` `import.meta`s.
+    #[inline]
+    pub fn truncate_expression_records(
+        &mut self,
+        dynamic_imports_len: usize,
+        import_metas_len: usize,
+    ) {
+        if let Some(data) = &mut self.data {
+            data.dynamic_imports.truncate(dynamic_imports_len);
+            data.import_metas.truncate(import_metas_len);
+        }
+    }
+
+    pub fn take_expression_records(&mut self) -> (ArenaVec<'a, DynamicImport>, ArenaVec<'a, Span>) {
+        let Some(data) = &mut self.data else {
+            return (ArenaVec::new_in(&self.allocator), ArenaVec::new_in(&self.allocator));
+        };
+        let dynamic_imports = std::mem::replace(
+            &mut data.dynamic_imports,
+            BufferedVec::new(ArenaVec::new_in(&self.allocator)),
+        );
+        let import_metas = std::mem::replace(
+            &mut data.import_metas,
+            BufferedVec::new(ArenaVec::new_in(&self.allocator)),
+        );
+        (dynamic_imports.into_vec(), import_metas.into_vec())
+    }
+
+    pub fn add_dynamic_import(&mut self, dynamic_import: DynamicImport) {
+        if let Some(data) = &mut self.data {
+            data.dynamic_imports.push(dynamic_import);
+        }
+    }
+
+    pub fn add_import_meta(&mut self, span: Span) {
+        if let Some(data) = &mut self.data {
+            data.import_metas.push(span);
+        }
+    }
+
+    /// Add the records of `other`, which are of source after the source recorded in `self`.
+    pub fn append(&mut self, other: Self) {
+        self.has_module_syntax |= other.has_module_syntax;
+        self.ets_annotation_names.extend(other.ets_annotation_names);
+        self.ets_local_bindings.extend(other.ets_local_bindings);
+        if self.source_path.is_none() {
+            self.source_path = other.source_path;
+        }
+        debug_assert_eq!(self.data.is_some(), other.data.is_some());
+        if let (Some(data), Some(other)) = (&mut self.data, other.data) {
+            for (name, requests) in other.requested_modules {
+                data.requested_modules
+                    .entry(name)
+                    .or_insert_with(|| ArenaVec::new_in(&self.allocator))
+                    .extend(requests);
+            }
+            for entry in other.import_entries {
+                data.import_entries.push(entry);
+            }
+            for dynamic_import in other.dynamic_imports {
+                data.dynamic_imports.push(dynamic_import);
+            }
+            for import_meta in other.import_metas {
+                data.import_metas.push(import_meta);
+            }
+            for entry in other.export_entries {
+                data.export_entries.push(entry);
+            }
+        }
+        // Add the bindings again in source order, the order they were first added in.
+        let mut bindings = other.exported_bindings.into_iter().collect::<Vec<_>>();
+        bindings.extend(
+            other
+                .exported_bindings_duplicated
+                .iter()
+                .map(|binding| (binding.name, binding.old_span)),
+        );
+        bindings.sort_unstable_by_key(|(_, span)| span.start);
+        for (name, span) in bindings {
+            self.add_export_binding_without_default(name, span);
+        }
+        for span in other.default_export_spans {
+            self.default_export_spans.push(span);
+        }
+    }
+
+    fn errors(
+        source_type: SourceType,
+        exported_bindings_duplicated: &[DuplicateExport<'a>],
+        default_export_spans: BufferedVec<Vec<Span>, 1>,
+    ) -> Vec<OxcDiagnostic> {
+        let mut errors = vec![];
+
+        // Skip checking for exports in TypeScript
+        if !source_type.is_typescript() {
+            // It is a Syntax Error if the ExportedNames of ModuleItemList contains any duplicate entries.
+            for duplicate in exported_bindings_duplicated {
+                if duplicate.name == "default" {
+                    continue;
+                }
+                errors.push(diagnostics::duplicate_export(
+                    &duplicate.name,
+                    duplicate.old_span,
+                    duplicate.new_span,
+                ));
+            }
+
+            if default_export_spans.len() > 1 {
+                errors.push(diagnostics::duplicate_default_export(default_export_spans.into_vec()));
+            }
+        }
+
         errors
     }
 
-    fn add_module_request(&mut self, name: Str<'a>, requested_module: RequestedModule) {
-        self.module_record
-            .requested_modules
-            .entry(name)
-            .or_insert_with(|| ArenaVec::new_in(&self.allocator))
-            .push(requested_module);
-    }
-
-    fn add_import_entry(&mut self, entry: ImportEntry<'a>) {
-        self.import_entries.push(entry);
-    }
-
-    fn add_export_entry(&mut self, entry: ExportEntry<'a>) {
-        self.export_entries.push(entry);
-    }
-
     fn add_export_binding(&mut self, name: Str<'a>, span: Span) {
-        if let Some(old_node) = self.module_record.exported_bindings.insert(name, span) {
-            self.exported_bindings_duplicated.push(NameSpan::new(name, old_node));
+        let is_typescript = self.source_type.is_typescript();
+        if is_typescript && self.data.is_none() {
+            return;
+        }
+        if !is_typescript && name == "default" {
+            self.default_export_spans.push(span);
+        }
+        self.add_export_binding_without_default(name, span);
+    }
+
+    fn add_export_binding_without_default(&mut self, name: Str<'a>, span: Span) {
+        if let Some(old_span) = self.exported_bindings.insert(name, span) {
+            self.exported_bindings_duplicated.push(DuplicateExport {
+                name,
+                old_span,
+                new_span: span,
+            });
         }
     }
 
@@ -311,6 +422,7 @@ impl<'a> ModuleRecordBuilder<'a> {
                         allocator.alloc_str("default").into(),
                         *span,
                     )),
+                    ImportImportName::Source(span) => ExportImportName::Source(*span),
                     // ParseModule 10.a.ii.3: normalize to `export * as name from 'mod'`.
                     ImportImportName::NamespaceObject => ExportImportName::All,
                 };
@@ -339,12 +451,15 @@ impl<'a> ModuleRecordBuilder<'a> {
     }
 
     pub fn visit_import_expression(&mut self, e: &ImportExpression<'a>) {
-        self.dynamic_imports.push(DynamicImport { span: e.span, module_request: e.source.span() });
+        if let Some(data) = &mut self.data {
+            data.dynamic_imports
+                .push(DynamicImport { span: e.span, module_request: e.source.span() });
+        }
     }
 
     pub fn visit_import_meta(&mut self, span: Span) {
-        self.module_record.has_module_syntax = true;
-        self.import_metas.push(span);
+        self.has_module_syntax = true;
+        self.add_import_meta(span);
     }
 
     pub fn visit_import_declaration(&mut self, decl: &ImportDeclaration<'a>) {
@@ -353,6 +468,7 @@ impl<'a> ModuleRecordBuilder<'a> {
             &decl.source,
             decl.specifiers.as_deref().map(|v| &**v),
             decl.import_kind,
+            decl.phase,
         );
     }
 
@@ -364,6 +480,7 @@ impl<'a> ModuleRecordBuilder<'a> {
             &decl.source,
             decl.specifiers.as_deref().map(|v| &**v),
             ImportOrExportKind::Value,
+            None,
         );
     }
 
@@ -373,14 +490,16 @@ impl<'a> ModuleRecordBuilder<'a> {
         source: &StringLiteral<'a>,
         specifiers: Option<&[ImportDeclarationSpecifier<'a>]>,
         import_kind: ImportOrExportKind,
+        phase: Option<ImportPhase>,
     ) {
-        self.module_record.has_module_syntax = true;
+        self.has_module_syntax = true;
+        let Some(data) = &mut self.data else { return };
         // Module records still require UTF-8 module specifiers. Keep other values in the AST only.
         let Some(source_value) = source.value.as_str() else { return };
         let module_request = NameSpan::new(source_value.into(), source.span);
 
         if let Some(specifiers) = specifiers {
-            self.import_entries.reserve(specifiers.len());
+            data.import_entries.reserve(specifiers.len());
             for specifier in specifiers {
                 let local = specifier.local();
                 let local_name = NameSpan::new(local.name.into(), local.span);
@@ -396,10 +515,15 @@ impl<'a> ModuleRecordBuilder<'a> {
                         (ImportImportName::NamespaceObject, import_kind.is_type())
                     }
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(specifier) => {
-                        (ImportImportName::Default(specifier.span), import_kind.is_type())
+                        let import_name = if phase == Some(ImportPhase::Source) {
+                            ImportImportName::Source(specifier.span)
+                        } else {
+                            ImportImportName::Default(specifier.span)
+                        };
+                        (import_name, import_kind.is_type())
                     }
                 };
-                self.add_import_entry(ImportEntry {
+                data.import_entries.push(ImportEntry {
                     statement_span: span,
                     module_request: module_request.clone(),
                     import_name,
@@ -408,7 +532,8 @@ impl<'a> ModuleRecordBuilder<'a> {
                 });
             }
         }
-        self.add_module_request(
+        data.add_module_request(
+            self.allocator,
             module_request.name,
             RequestedModule {
                 statement_span: span,
@@ -420,22 +545,20 @@ impl<'a> ModuleRecordBuilder<'a> {
     }
 
     pub fn visit_export_all_declaration(&mut self, decl: &ExportAllDeclaration<'a>) {
-        self.module_record.has_module_syntax = true;
+        self.has_module_syntax = true;
         let exported = decl.exported.as_ref().map(|name| NameSpan::new(name.name(), name.span()));
         // The duplicate-export check does not depend on the module request,
         // so the exported name is registered before the request is examined.
         if let Some(exported) = &exported {
             self.add_export_binding(exported.name, exported.span);
         }
+        let Some(data) = &mut self.data else { return };
         // Module records still require UTF-8 module specifiers. Keep other values in the AST only.
         let Some(source) = decl.source.value.as_str() else {
-            if let Some(exported) = exported.filter(|exported| exported.name == "default") {
-                self.skipped_default_exports.push(exported.span);
-            }
             return;
         };
         let module_request = NameSpan::new(source.into(), decl.source.span);
-        self.add_export_entry(ExportEntry {
+        data.export_entries.push(ExportEntry {
             statement_span: decl.span,
             span: decl.span,
             module_request: Some(module_request.clone()),
@@ -448,7 +571,8 @@ impl<'a> ModuleRecordBuilder<'a> {
             local_name: ExportLocalName::default(),
             is_type: decl.export_kind.is_type(),
         });
-        self.add_module_request(
+        data.add_module_request(
+            self.allocator,
             module_request.name,
             RequestedModule {
                 statement_span: decl.span,
@@ -464,20 +588,25 @@ impl<'a> ModuleRecordBuilder<'a> {
         decl: &ExportDefaultDeclaration<'a>,
         default_keyword_span: Span,
     ) {
+        self.has_module_syntax = true;
+        if !self.source_type.is_typescript() {
+            self.default_export_spans.push(default_keyword_span);
+        }
+        let Some(data) = &mut self.data else { return };
         let local_name = match &decl.declaration {
             ExportDefaultDeclarationKind::Identifier(ident) => {
                 ExportLocalName::Default(NameSpan::new(ident.name.into(), ident.span))
             }
             ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-                func.id.as_ref().map_or_else(
-                    || ExportLocalName::Null,
-                    |id| ExportLocalName::Name(NameSpan::new(id.name.into(), id.span)),
-                )
+                func.id.as_ref().map_or(ExportLocalName::Null, |id| {
+                    ExportLocalName::Name(NameSpan::new(id.name.into(), id.span))
+                })
             }
-            ExportDefaultDeclarationKind::ClassDeclaration(class) => class.id.as_ref().map_or_else(
-                || ExportLocalName::Null,
-                |id| ExportLocalName::Name(NameSpan::new(id.name.into(), id.span)),
-            ),
+            ExportDefaultDeclarationKind::ClassDeclaration(class) => {
+                class.id.as_ref().map_or(ExportLocalName::Null, |id| {
+                    ExportLocalName::Name(NameSpan::new(id.name.into(), id.span))
+                })
+            }
             ExportDefaultDeclarationKind::TSInterfaceDeclaration(t) => {
                 ExportLocalName::Name(NameSpan::new(t.id.name.into(), t.id.span))
             }
@@ -490,16 +619,22 @@ impl<'a> ModuleRecordBuilder<'a> {
             import_name: ExportImportName::default(),
             export_name: ExportExportName::Default(default_keyword_span),
             local_name,
-            is_type: decl.is_typescript_syntax(),
+            is_type: match &decl.declaration {
+                ExportDefaultDeclarationKind::FunctionDeclaration(func) => func.declare,
+                ExportDefaultDeclarationKind::ClassDeclaration(class) => class.declare,
+                ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => true,
+                _ => false,
+            },
         };
-        self.add_export_entry(export_entry);
-        self.module_record.has_module_syntax = true;
+        data.export_entries.push(export_entry);
     }
 
     pub fn visit_export_declaration(&mut self, decl: &ExportDeclaration<'a>) {
         let export_kind = decl.export_kind();
         let declaration = &decl.declaration;
         iter_binding_identifiers_of_declaration(declaration, &mut |ident| {
+            self.add_export_binding(ident.name.into(), ident.span);
+            let Some(data) = &mut self.data else { return };
             let export_name = ExportExportName::Name(NameSpan::new(ident.name.into(), ident.span));
             let local_name = ExportLocalName::Name(NameSpan::new(ident.name.into(), ident.span));
             let export_entry = ExportEntry {
@@ -511,15 +646,19 @@ impl<'a> ModuleRecordBuilder<'a> {
                 local_name,
                 is_type: export_kind.is_type(),
             };
-            self.add_export_entry(export_entry);
-            self.add_export_binding(ident.name.into(), ident.span);
+            data.export_entries.push(export_entry);
         });
-        self.module_record.has_module_syntax = true;
+        self.has_module_syntax = true;
     }
 
     pub fn visit_export_named_declaration(&mut self, decl: &ExportNamedDeclaration<'a>) {
-        self.export_entries.reserve(decl.specifiers.len());
+        self.has_module_syntax = true;
+        if let Some(data) = &mut self.data {
+            data.export_entries.reserve(decl.specifiers.len());
+        }
         for specifier in &decl.specifiers {
+            self.add_export_binding(specifier.exported.name(), specifier.exported.span());
+            let Some(data) = &mut self.data else { continue };
             let export_name = ExportExportName::Name(NameSpan::new(
                 specifier.exported.name(),
                 specifier.exported.span(),
@@ -536,31 +675,25 @@ impl<'a> ModuleRecordBuilder<'a> {
                 )),
                 is_type: specifier.export_kind.is_type() || decl.export_kind.is_type(),
             };
-            self.add_export_entry(export_entry);
-            self.add_export_binding(specifier.exported.name(), specifier.exported.span());
+            data.export_entries.push(export_entry);
         }
-        self.module_record.has_module_syntax = true;
     }
 
     pub fn visit_export_from_declaration(&mut self, decl: &ExportFromDeclaration<'a>) {
-        self.module_record.has_module_syntax = true;
+        self.has_module_syntax = true;
         // The duplicate-export check does not depend on the module request,
         // so exported names are registered before the request is examined.
         for specifier in &decl.specifiers {
             self.add_export_binding(specifier.exported.name(), specifier.exported.span());
         }
+        let Some(data) = &mut self.data else { return };
         // Module records still require UTF-8 module specifiers. Keep other values in the AST only.
         let Some(source) = decl.source.value.as_str() else {
-            self.skipped_default_exports.extend(
-                decl.specifiers
-                    .iter()
-                    .filter(|specifier| specifier.exported.name() == "default")
-                    .map(|specifier| specifier.exported.span()),
-            );
             return;
         };
         let module_request = NameSpan::new(source.into(), decl.source.span);
-        self.add_module_request(
+        data.add_module_request(
+            self.allocator,
             module_request.name,
             RequestedModule {
                 statement_span: decl.span,
@@ -570,7 +703,7 @@ impl<'a> ModuleRecordBuilder<'a> {
             },
         );
 
-        self.export_entries.reserve(decl.specifiers.len());
+        data.export_entries.reserve(decl.specifiers.len());
         for specifier in &decl.specifiers {
             let export_name = ExportExportName::Name(NameSpan::new(
                 specifier.exported.name(),
@@ -589,7 +722,7 @@ impl<'a> ModuleRecordBuilder<'a> {
                 local_name: ExportLocalName::Null,
                 is_type: specifier.export_kind.is_type() || decl.export_kind.is_type(),
             };
-            self.add_export_entry(export_entry);
+            data.export_entries.push(export_entry);
         }
     }
 
@@ -604,7 +737,8 @@ impl<'a> ModuleRecordBuilder<'a> {
         debug_assert!(decl.ets_default);
         let declaration = &decl.declaration;
         iter_binding_identifiers_of_declaration(declaration, &mut |ident| {
-            self.add_export_entry(ExportEntry {
+            let Some(data) = &mut self.data else { return };
+            data.export_entries.push(ExportEntry {
                 statement_span: decl.span,
                 span: ident.span,
                 module_request: None,
@@ -614,16 +748,16 @@ impl<'a> ModuleRecordBuilder<'a> {
                 is_type: false,
             });
         });
-        self.module_record.has_module_syntax = true;
+        self.has_module_syntax = true;
     }
 
     pub fn set_module_syntax(&mut self) {
-        self.module_record.has_module_syntax = true;
+        self.has_module_syntax = true;
     }
 
     /// Forget module syntax that only a discarded parse has seen.
     pub fn unset_module_syntax(&mut self) {
-        self.module_record.has_module_syntax = false;
+        self.has_module_syntax = false;
     }
 }
 
@@ -644,13 +778,120 @@ mod module_record_tests {
     use oxc_span::{SourceType, Span};
     use oxc_syntax::module_record::*;
 
-    use crate::Parser;
+    use crate::{ParseOptions, Source};
 
-    fn build<'a>(allocator: &'a Allocator, source_text: &'a str) -> ModuleRecord<'a> {
+    fn build<'a>(allocator: &'a Allocator, source_text: &str) -> ModuleRecord<'a> {
         let source_type = SourceType::ts();
-        let ret = Parser::new(allocator, source_text, source_type).parse();
+        let ret = Source::from_str(source_text, source_type, allocator).parse_with_options(
+            ParseOptions { build_module_record: true, ..ParseOptions::default() },
+        );
         assert!(ret.diagnostics.is_empty());
-        ret.module_record
+        ret.module_record.unwrap()
+    }
+
+    fn assert_empty_module_record(module_record: &ModuleRecord<'_>) {
+        assert!(module_record.import_entries.is_empty());
+        assert!(module_record.requested_modules.is_empty());
+        assert!(module_record.local_export_entries.is_empty());
+        assert!(module_record.indirect_export_entries.is_empty());
+        assert!(module_record.star_export_entries.is_empty());
+        assert!(module_record.exported_bindings.is_empty());
+        assert!(module_record.dynamic_imports.is_empty());
+        assert!(module_record.import_metas.is_empty());
+    }
+
+    #[test]
+    fn module_record_is_opt_in() {
+        for (bytes, fatal_error) in [(b"".as_slice(), false), (b"\xff", true)] {
+            let allocator = Allocator::default();
+            let source = || Source::from_bytes(bytes, SourceType::mjs(), &allocator);
+            let disabled = source().parse();
+            assert_eq!(disabled.fatal_error, fatal_error);
+            assert!(disabled.module_record.is_none());
+
+            let full = source().parse_with_options(ParseOptions {
+                build_module_record: true,
+                ..ParseOptions::default()
+            });
+            assert_eq!(full.fatal_error, fatal_error);
+            assert_empty_module_record(&full.module_record.unwrap());
+        }
+    }
+
+    #[test]
+    fn disabled_module_record_preserves_unambiguous_source_type() {
+        for (source, is_module) in [
+            ("const value = 1;", false),
+            ("export const value = 1;", true),
+            ("import('dep')", false),
+            ("import.meta", true),
+            ("await(0); export { default } from 'x';", true),
+        ] {
+            let allocator = Allocator::default();
+            let source_type = SourceType::unambiguous();
+            let full = Source::from_str(source, source_type, &allocator).parse_with_options(
+                ParseOptions { build_module_record: true, ..ParseOptions::default() },
+            );
+            let disabled = Source::from_str(source, source_type, &allocator).parse();
+
+            assert_eq!(disabled.program.source_type, full.program.source_type, "{source}");
+            assert_eq!(disabled.program.source_type.is_module(), is_module, "{source}");
+            assert!(disabled.module_record.is_none());
+            assert_eq!(full.module_record.unwrap().has_module_syntax, is_module, "{source}");
+        }
+    }
+
+    fn disabled_diagnostic_message(source_text: &str) -> String {
+        let allocator = Allocator::default();
+        let ret = Source::from_str(source_text, SourceType::mjs(), &allocator).parse();
+        assert!(ret.module_record.is_none());
+        assert_eq!(ret.diagnostics.len(), 1);
+        ret.diagnostics[0].message.to_string()
+    }
+
+    #[test]
+    fn disabled_module_record_preserves_diagnostics() {
+        for (source, expected) in [
+            ("export const value = 1; export { value };", "Duplicated export 'value'"),
+            (
+                "export default 1; export default 2;",
+                "A module cannot have multiple default exports.",
+            ),
+            (
+                "export default 1; export { default } from \"x\";",
+                "A module cannot have multiple default exports.",
+            ),
+            (
+                "export { default } from \"x\"; export { default } from \"y\";",
+                "A module cannot have multiple default exports.",
+            ),
+        ] {
+            assert_eq!(disabled_diagnostic_message(source), expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn full_module_record_keeps_duplicate_default_diagnostic() {
+        for source in [
+            "export default 1; export default 2;",
+            "export { default } from \"x\"; export { default } from \"y\";",
+            "export { default } from \"x\"; export default 1;",
+            r#"export { default } from "\uD800"; export default 1;"#,
+            r#"export * as default from "\uD800"; export default 1;"#,
+        ] {
+            let allocator = Allocator::default();
+            let ret = Source::from_str(source, SourceType::mjs(), &allocator).parse_with_options(
+                ParseOptions { build_module_record: true, ..ParseOptions::default() },
+            );
+            assert_eq!(ret.diagnostics.len(), 1, "{source}");
+            assert_eq!(
+                ret.diagnostics[0].message.to_string(),
+                "A module cannot have multiple default exports.",
+                "{source}"
+            );
+            let disabled = Source::from_str(source, SourceType::mjs(), &allocator).parse();
+            assert_eq!(ret.diagnostics, disabled.diagnostics, "{source}");
+        }
     }
 
     // Table 55 gives examples of ImportEntry records fields used to represent the syntactic import forms:
@@ -732,9 +973,12 @@ mod module_record_tests {
             ("import lazy {} from 'mod';", vec![]),
         ] {
             let allocator = Allocator::default();
-            let parsed = Parser::new(&allocator, source, SourceType::ets()).parse();
+            let parsed =
+                Source::from_str(source, SourceType::ets(), &allocator).parse_with_options(
+                    ParseOptions { build_module_record: true, ..ParseOptions::default() },
+                );
             assert!(parsed.diagnostics.is_empty(), "{source}: {:?}", parsed.diagnostics);
-            let record = parsed.module_record;
+            let record = parsed.module_record.unwrap();
             assert!(record.has_module_syntax);
             let requests = record.requested_modules.get("mod").expect("lazy dependency");
             assert_eq!(requests.len(), 1);
@@ -761,9 +1005,11 @@ mod module_record_tests {
     fn arkui_lazy_import_reexport_is_indirect() {
         let allocator = Allocator::default();
         let source = "import lazy { value as local } from 'mod'; export { local as exposed };";
-        let parsed = Parser::new(&allocator, source, SourceType::ets()).parse();
+        let parsed = Source::from_str(source, SourceType::ets(), &allocator).parse_with_options(
+            ParseOptions { build_module_record: true, ..ParseOptions::default() },
+        );
         assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-        let record = parsed.module_record;
+        let record = parsed.module_record.unwrap();
         assert!(record.local_export_entries.is_empty());
         assert_eq!(record.indirect_export_entries.len(), 1);
         let entry = &record.indirect_export_entries[0];
@@ -976,11 +1222,14 @@ mod module_record_tests {
             ("import d from 'mod'; export { d as default };", "default"),
         ] {
             let allocator = Allocator::default();
-            let ret = Parser::new(&allocator, source, SourceType::mjs()).parse();
+            let ret = Source::from_str(source, SourceType::mjs(), &allocator).parse_with_options(
+                ParseOptions { build_module_record: true, ..ParseOptions::default() },
+            );
             assert!(ret.diagnostics.is_empty());
-            assert!(ret.module_record.local_export_entries.is_empty());
-            assert_eq!(ret.module_record.indirect_export_entries.len(), 1);
-            let entry = &ret.module_record.indirect_export_entries[0];
+            let module_record = ret.module_record.unwrap();
+            assert!(module_record.local_export_entries.is_empty());
+            assert_eq!(module_record.indirect_export_entries.len(), 1);
+            let entry = &module_record.indirect_export_entries[0];
             let import_start = u32::try_from(source.find("import d").unwrap()).unwrap() + 7;
             assert_eq!(
                 entry.import_name,
@@ -1093,9 +1342,11 @@ mod module_record_tests {
             import { imported } from 'mod';
             import * as ns from 'namespace';
         ";
-        let ret = Parser::new(&allocator, source, SourceType::mjs()).parse();
+        let ret = Source::from_str(source, SourceType::mjs(), &allocator).parse_with_options(
+            ParseOptions { build_module_record: true, ..ParseOptions::default() },
+        );
         assert!(ret.diagnostics.is_empty());
-        let module_record = ret.module_record;
+        let module_record = ret.module_record.unwrap();
         assert_eq!(
             module_record
                 .local_export_entries
@@ -1132,6 +1383,11 @@ mod module_record_tests {
         assert_eq!(module_record.import_metas.len(), 2);
         assert_eq!(module_record.import_metas[0], Span::new(0, 11));
         assert_eq!(module_record.import_metas[1], Span::new(17, 28));
+
+        // The arrow function with return type `b` is discarded after its body: no `:` follows
+        let module_record = build(&allocator, "c ? (a) : b => import.meta;");
+        assert_eq!(module_record.import_metas.len(), 1);
+        assert_eq!(module_record.import_metas[0], Span::new(15, 26));
     }
 
     #[test]
@@ -1141,6 +1397,49 @@ mod module_record_tests {
         assert_eq!(module_record.dynamic_imports.len(), 1);
         assert_eq!(module_record.dynamic_imports[0].span, Span::new(0, 13));
         assert_eq!(module_record.dynamic_imports[0].module_request, Span::new(7, 12));
+
+        // The arrow function with return type `b` is discarded after its body: no `:` follows
+        let module_record = build(&allocator, "c ? (a) : b => import('m');");
+        assert_eq!(module_record.dynamic_imports.len(), 1);
+        assert_eq!(module_record.dynamic_imports[0].span, Span::new(15, 26));
+        assert_eq!(module_record.dynamic_imports[0].module_request, Span::new(22, 25));
+
+        // The discarded fifth import spills the inline buffer, and is recorded again after it
+        let module_record = build(
+            &allocator,
+            "import('a'); import('b'); import('c'); import('d'); c ? (a) : b => import('m');",
+        );
+        assert_eq!(
+            module_record.dynamic_imports.iter().map(|import| import.span).collect::<Vec<_>>(),
+            [
+                Span::new(0, 11),
+                Span::new(13, 24),
+                Span::new(26, 37),
+                Span::new(39, 50),
+                Span::new(67, 78)
+            ]
+        );
+
+        // `await` is an identifier in the nested arrow, so the head is parsed again as parameters
+        let source_text = "async (x = () => await, y = import('m')) => 0;";
+        let ret =
+            Source::from_str(source_text, SourceType::script(), &allocator).parse_with_options(
+                ParseOptions { build_module_record: true, ..ParseOptions::default() },
+            );
+        assert!(ret.diagnostics.is_empty());
+        let module_record = ret.module_record.unwrap();
+        assert_eq!(module_record.dynamic_imports.len(), 1);
+        assert_eq!(module_record.dynamic_imports[0].span, Span::new(28, 39));
+
+        // Type arguments cannot be followed by `b` on the same line, so `<` is a comparison
+        let module_record = build(&allocator, "a < {[import('m')]: 1} > b;");
+        assert_eq!(module_record.dynamic_imports.len(), 1);
+        assert_eq!(module_record.dynamic_imports[0].span, Span::new(6, 17));
+
+        // No `=>` follows, so this is a type assertion rather than a generic arrow function
+        let module_record = build(&allocator, "<T>(x = import('m'));");
+        assert_eq!(module_record.dynamic_imports.len(), 1);
+        assert_eq!(module_record.dynamic_imports[0].span, Span::new(8, 19));
     }
 
     #[test]
@@ -1152,5 +1451,16 @@ mod module_record_tests {
         assert_eq!(entry.local_name.name().unwrap().as_str(), "Foo");
         assert!(entry.export_name.is_default());
         assert!(entry.is_type);
+    }
+
+    #[test]
+    fn export_default_abstract_class() {
+        let allocator = Allocator::default();
+        let module_record = build(&allocator, "export default abstract class Foo {}");
+        assert_eq!(module_record.local_export_entries.len(), 1);
+        let entry = &module_record.local_export_entries[0];
+        assert_eq!(entry.local_name.name().unwrap().as_str(), "Foo");
+        assert!(entry.export_name.is_default());
+        assert!(!entry.is_type);
     }
 }

@@ -29,346 +29,349 @@ pub(crate) enum AncestorType {
     ObjectExpressionProperties = 5,
     ObjectPropertyKey = 6,
     ObjectPropertyValue = 7,
-    TemplateLiteralQuasis = 8,
-    TemplateLiteralExpressions = 9,
-    TaggedTemplateExpressionTag = 10,
-    TaggedTemplateExpressionTypeArguments = 11,
-    TaggedTemplateExpressionQuasi = 12,
-    ComputedMemberExpressionObject = 13,
-    ComputedMemberExpressionExpression = 14,
-    StaticMemberExpressionObject = 15,
-    StaticMemberExpressionProperty = 16,
-    PrivateFieldExpressionObject = 17,
-    PrivateFieldExpressionField = 18,
-    LeadingDotExpressionTypeArguments = 19,
-    LeadingDotExpressionArguments = 20,
-    LeadingDotExpressionExpression = 21,
-    CallExpressionCallee = 22,
-    CallExpressionTypeArguments = 23,
-    CallExpressionArguments = 24,
-    NewExpressionCallee = 25,
-    NewExpressionTypeArguments = 26,
-    NewExpressionArguments = 27,
-    SpreadElementArgument = 28,
-    UpdateExpressionArgument = 29,
-    UnaryExpressionArgument = 30,
-    BinaryExpressionLeft = 31,
-    BinaryExpressionRight = 32,
-    PrivateInExpressionLeft = 33,
-    PrivateInExpressionRight = 34,
-    LogicalExpressionLeft = 35,
-    LogicalExpressionRight = 36,
-    ConditionalExpressionTest = 37,
-    ConditionalExpressionConsequent = 38,
-    ConditionalExpressionAlternate = 39,
-    AssignmentExpressionLeft = 40,
-    AssignmentExpressionRight = 41,
-    ArrayAssignmentTargetElements = 42,
-    ArrayAssignmentTargetRest = 43,
-    ObjectAssignmentTargetProperties = 44,
-    ObjectAssignmentTargetRest = 45,
-    AssignmentTargetRestTarget = 46,
-    AssignmentTargetWithDefaultBinding = 47,
-    AssignmentTargetWithDefaultInit = 48,
-    AssignmentTargetPropertyIdentifierBinding = 49,
-    AssignmentTargetPropertyIdentifierInit = 50,
-    AssignmentTargetPropertyPropertyName = 51,
-    AssignmentTargetPropertyPropertyBinding = 52,
-    SequenceExpressionExpressions = 53,
-    AwaitExpressionArgument = 54,
-    ChainExpressionExpression = 55,
-    ParenthesizedExpressionExpression = 56,
-    DirectiveExpression = 57,
-    BlockStatementBody = 58,
-    VariableDeclarationDecorators = 59,
-    VariableDeclarationDeclarations = 60,
-    VariableDeclaratorId = 61,
-    VariableDeclaratorTypeAnnotation = 62,
-    VariableDeclaratorInit = 63,
-    ExpressionStatementExpression = 64,
-    IfStatementTest = 65,
-    IfStatementConsequent = 66,
-    IfStatementAlternate = 67,
-    DoWhileStatementBody = 68,
-    DoWhileStatementTest = 69,
-    WhileStatementTest = 70,
-    WhileStatementBody = 71,
-    ForStatementInit = 72,
-    ForStatementTest = 73,
-    ForStatementUpdate = 74,
-    ForStatementBody = 75,
-    ForInStatementLeft = 76,
-    ForInStatementRight = 77,
-    ForInStatementBody = 78,
-    ForOfStatementLeft = 79,
-    ForOfStatementRight = 80,
-    ForOfStatementBody = 81,
-    ContinueStatementLabel = 82,
-    BreakStatementLabel = 83,
-    ReturnStatementArgument = 84,
-    WithStatementObject = 85,
-    WithStatementBody = 86,
-    SwitchStatementDiscriminant = 87,
-    SwitchStatementCases = 88,
-    SwitchCaseTest = 89,
-    SwitchCaseConsequent = 90,
-    LabeledStatementLabel = 91,
-    LabeledStatementBody = 92,
-    ThrowStatementArgument = 93,
-    TryStatementBlock = 94,
-    TryStatementHandler = 95,
-    TryStatementFinalizer = 96,
-    CatchClauseParam = 97,
-    CatchClauseBody = 98,
-    CatchParameterPattern = 99,
-    CatchParameterTypeAnnotation = 100,
-    AssignmentPatternLeft = 101,
-    AssignmentPatternRight = 102,
-    ObjectPatternProperties = 103,
-    ObjectPatternRest = 104,
-    BindingPropertyKey = 105,
-    BindingPropertyValue = 106,
-    ArrayPatternElements = 107,
-    ArrayPatternRest = 108,
-    BindingRestElementArgument = 109,
-    FunctionDecorators = 110,
-    FunctionId = 111,
-    FunctionTypeParameters = 112,
-    FunctionThisParam = 113,
-    FunctionParams = 114,
-    FunctionReturnType = 115,
-    FunctionBody = 116,
-    FormalParametersItems = 117,
-    FormalParametersRest = 118,
-    FormalParameterDecorators = 119,
-    FormalParameterPattern = 120,
-    FormalParameterTypeAnnotation = 121,
-    FormalParameterInitializer = 122,
-    FormalParameterRestDecorators = 123,
-    FormalParameterRestRest = 124,
-    FormalParameterRestTypeAnnotation = 125,
-    FunctionBodyDirectives = 126,
-    FunctionBodyStatements = 127,
-    ArrowFunctionExpressionTypeParameters = 128,
-    ArrowFunctionExpressionParams = 129,
-    ArrowFunctionExpressionReturnType = 130,
-    ArrowFunctionExpressionBody = 131,
-    YieldExpressionArgument = 132,
-    ClassDecorators = 133,
-    ClassId = 134,
-    ClassTypeParameters = 135,
-    ClassHeritage = 136,
-    ClassImplements = 137,
-    ClassBody = 138,
-    ClassHeritageExpression = 139,
-    ClassHeritageTypeArguments = 140,
-    ClassBodyBody = 141,
-    MethodDefinitionDecorators = 142,
-    MethodDefinitionKey = 143,
-    MethodDefinitionValue = 144,
-    PropertyDefinitionDecorators = 145,
-    PropertyDefinitionKey = 146,
-    PropertyDefinitionTypeAnnotation = 147,
-    PropertyDefinitionValue = 148,
-    StaticBlockBody = 149,
-    AccessorPropertyDecorators = 150,
-    AccessorPropertyKey = 151,
-    AccessorPropertyTypeAnnotation = 152,
-    AccessorPropertyValue = 153,
-    ImportExpressionSource = 154,
-    ImportExpressionOptions = 155,
-    ImportDeclarationSpecifiers = 156,
-    ImportDeclarationSource = 157,
-    ImportDeclarationWithClause = 158,
-    LazyImportDeclarationSpecifiers = 159,
-    LazyImportDeclarationSource = 160,
-    LazyImportDeclarationWithClause = 161,
-    ImportSpecifierImported = 162,
-    ImportSpecifierLocal = 163,
-    ImportDefaultSpecifierLocal = 164,
-    ImportNamespaceSpecifierLocal = 165,
-    WithClauseWithEntries = 166,
-    ImportAttributeKey = 167,
-    ImportAttributeValue = 168,
-    ExportDeclarationDecorators = 169,
-    ExportDeclarationDeclaration = 170,
-    ExportNamedDeclarationSpecifiers = 171,
-    ExportFromDeclarationSpecifiers = 172,
-    ExportFromDeclarationSource = 173,
-    ExportFromDeclarationWithClause = 174,
-    ExportDefaultDeclarationDeclaration = 175,
-    ExportAllDeclarationExported = 176,
-    ExportAllDeclarationSource = 177,
-    ExportAllDeclarationWithClause = 178,
-    ExportSpecifierLocal = 179,
-    ExportSpecifierExported = 180,
-    V8IntrinsicExpressionName = 181,
-    V8IntrinsicExpressionArguments = 182,
-    JSXElementOpeningElement = 183,
-    JSXElementChildren = 184,
-    JSXElementClosingElement = 185,
-    JSXOpeningElementName = 186,
-    JSXOpeningElementTypeArguments = 187,
-    JSXOpeningElementAttributes = 188,
-    JSXClosingElementName = 189,
-    JSXFragmentOpeningFragment = 190,
-    JSXFragmentChildren = 191,
-    JSXFragmentClosingFragment = 192,
-    JSXNamespacedNameNamespace = 193,
-    JSXNamespacedNameName = 194,
-    JSXMemberExpressionObject = 195,
-    JSXMemberExpressionProperty = 196,
-    JSXExpressionContainerExpression = 197,
-    JSXAttributeName = 198,
-    JSXAttributeValue = 199,
-    JSXSpreadAttributeArgument = 200,
-    JSXSpreadChildExpression = 201,
-    TSThisParameterTypeAnnotation = 202,
-    TSEnumDeclarationDecorators = 203,
-    TSEnumDeclarationId = 204,
-    TSEnumDeclarationUnderlyingType = 205,
-    TSEnumDeclarationBody = 206,
-    TSEnumBodyMembers = 207,
-    TSEnumMemberId = 208,
-    TSEnumMemberInitializer = 209,
-    TSTypeAnnotationTypeAnnotation = 210,
-    TSLiteralTypeLiteral = 211,
-    TSConditionalTypeCheckType = 212,
-    TSConditionalTypeExtendsType = 213,
-    TSConditionalTypeTrueType = 214,
-    TSConditionalTypeFalseType = 215,
-    TSUnionTypeTypes = 216,
-    TSIntersectionTypeTypes = 217,
-    TSParenthesizedTypeTypeAnnotation = 218,
-    TSTypeOperatorTypeAnnotation = 219,
-    TSArrayTypeElementType = 220,
-    TSIndexedAccessTypeObjectType = 221,
-    TSIndexedAccessTypeIndexType = 222,
-    TSTupleTypeElementTypes = 223,
-    TSNamedTupleMemberLabel = 224,
-    TSNamedTupleMemberElementType = 225,
-    TSOptionalTypeTypeAnnotation = 226,
-    TSRestTypeTypeAnnotation = 227,
-    TSTypeReferenceTypeName = 228,
-    TSTypeReferenceTypeArguments = 229,
-    TSQualifiedNameLeft = 230,
-    TSQualifiedNameRight = 231,
-    TSTypeParameterInstantiationParams = 232,
-    TSTypeParameterName = 233,
-    TSTypeParameterConstraint = 234,
-    TSTypeParameterDefault = 235,
-    TSTypeParameterDeclarationParams = 236,
-    TSTypeAliasDeclarationDecorators = 237,
-    TSTypeAliasDeclarationId = 238,
-    TSTypeAliasDeclarationTypeParameters = 239,
-    TSTypeAliasDeclarationTypeAnnotation = 240,
-    TSClassImplementsExpression = 241,
-    TSClassImplementsTypeArguments = 242,
-    TSInterfaceDeclarationDecorators = 243,
-    TSInterfaceDeclarationId = 244,
-    TSInterfaceDeclarationTypeParameters = 245,
-    TSInterfaceDeclarationExtends = 246,
-    TSInterfaceDeclarationBody = 247,
-    TSInterfaceBodyBody = 248,
-    TSPropertySignatureKey = 249,
-    TSPropertySignatureTypeAnnotation = 250,
-    TSIndexSignatureParameter = 251,
-    TSIndexSignatureTypeAnnotation = 252,
-    TSCallSignatureDeclarationTypeParameters = 253,
-    TSCallSignatureDeclarationThisParam = 254,
-    TSCallSignatureDeclarationParams = 255,
-    TSCallSignatureDeclarationReturnType = 256,
-    TSMethodSignatureKey = 257,
-    TSMethodSignatureTypeParameters = 258,
-    TSMethodSignatureThisParam = 259,
-    TSMethodSignatureParams = 260,
-    TSMethodSignatureReturnType = 261,
-    TSConstructSignatureDeclarationTypeParameters = 262,
-    TSConstructSignatureDeclarationParams = 263,
-    TSConstructSignatureDeclarationReturnType = 264,
-    TSIndexSignatureNameTypeAnnotation = 265,
-    TSInterfaceHeritageTypeName = 266,
-    TSInterfaceHeritageTypeArguments = 267,
-    TSTypePredicateParameterName = 268,
-    TSTypePredicateTypeAnnotation = 269,
-    TSExternalModuleDeclarationId = 270,
-    TSExternalModuleDeclarationBody = 271,
-    TSNamespaceDeclarationId = 272,
-    TSNamespaceDeclarationBody = 273,
-    TSGlobalDeclarationBody = 274,
-    TSModuleBlockDirectives = 275,
-    TSModuleBlockBody = 276,
-    TSTypeLiteralMembers = 277,
-    TSInferTypeTypeParameter = 278,
-    TSTypeQueryExprName = 279,
-    TSTypeQueryTypeArguments = 280,
-    TSImportTypeSource = 281,
-    TSImportTypeOptions = 282,
-    TSImportTypeQualifier = 283,
-    TSImportTypeTypeArguments = 284,
-    TSImportTypeQualifiedNameLeft = 285,
-    TSImportTypeQualifiedNameRight = 286,
-    TSFunctionTypeTypeParameters = 287,
-    TSFunctionTypeThisParam = 288,
-    TSFunctionTypeParams = 289,
-    TSFunctionTypeReturnType = 290,
-    TSConstructorTypeTypeParameters = 291,
-    TSConstructorTypeParams = 292,
-    TSConstructorTypeReturnType = 293,
-    TSMappedTypeKey = 294,
-    TSMappedTypeConstraint = 295,
-    TSMappedTypeNameType = 296,
-    TSMappedTypeTypeAnnotation = 297,
-    TSTemplateLiteralTypeQuasis = 298,
-    TSTemplateLiteralTypeTypes = 299,
-    TSAsExpressionExpression = 300,
-    TSAsExpressionTypeAnnotation = 301,
-    TSSatisfiesExpressionExpression = 302,
-    TSSatisfiesExpressionTypeAnnotation = 303,
-    TSTypeAssertionTypeAnnotation = 304,
-    TSTypeAssertionExpression = 305,
-    TSImportEqualsDeclarationId = 306,
-    TSImportEqualsDeclarationModuleReference = 307,
-    TSExternalModuleReferenceExpression = 308,
-    TSNonNullExpressionExpression = 309,
-    DecoratorExpression = 310,
-    TSExportAssignmentExpression = 311,
-    TSNamespaceExportDeclarationId = 312,
-    TSInstantiationExpressionExpression = 313,
-    TSInstantiationExpressionTypeArguments = 314,
-    JSDocNullableTypeTypeAnnotation = 315,
-    JSDocNonNullableTypeTypeAnnotation = 316,
-    StructStatementDecorators = 317,
-    StructStatementId = 318,
-    StructStatementTypeParameters = 319,
-    StructStatementSuperClass = 320,
-    StructStatementSuperTypeArguments = 321,
-    StructStatementImplements = 322,
-    StructStatementBody = 323,
-    StructBodyBody = 324,
-    ArkUIComponentExpressionCallee = 325,
-    ArkUIComponentExpressionTypeArguments = 326,
-    ArkUIComponentExpressionArguments = 327,
-    ArkUIComponentExpressionChildren = 328,
-    ArkUIComponentExpressionChainExpressions = 329,
-    AnnotationDeclarationDecorators = 330,
-    AnnotationDeclarationId = 331,
-    AnnotationDeclarationBody = 332,
-    AnnotationBodyBody = 333,
-    ETSPackageDeclarationName = 334,
-    ETSInstanceOfExpressionLeft = 335,
-    ETSInstanceOfExpressionRight = 336,
-    ETSNewClassInstanceExpressionTypeAnnotation = 337,
-    ETSNewClassInstanceExpressionArguments = 338,
-    ETSNewArrayInstanceExpressionTypeAnnotation = 339,
-    ETSNewArrayInstanceExpressionDimension = 340,
-    ETSNewMultiDimArrayInstanceExpressionTypeAnnotation = 341,
-    ETSNewMultiDimArrayInstanceExpressionDimensions = 342,
-    ETSTrailingBlockExpressionCall = 343,
-    ETSTrailingBlockExpressionBlock = 344,
-    ETSOverloadDeclarationDecorators = 345,
-    ETSOverloadDeclarationKey = 346,
-    ETSOverloadDeclarationOverloads = 347,
+    ObjectMethodPropertyKey = 8,
+    ObjectMethodPropertyValue = 9,
+    TemplateLiteralQuasis = 10,
+    TemplateLiteralExpressions = 11,
+    TaggedTemplateExpressionTag = 12,
+    TaggedTemplateExpressionTypeArguments = 13,
+    TaggedTemplateExpressionQuasi = 14,
+    ComputedMemberExpressionObject = 15,
+    ComputedMemberExpressionExpression = 16,
+    StaticMemberExpressionObject = 17,
+    StaticMemberExpressionProperty = 18,
+    PrivateFieldExpressionObject = 19,
+    PrivateFieldExpressionField = 20,
+    LeadingDotExpressionTypeArguments = 21,
+    LeadingDotExpressionArguments = 22,
+    LeadingDotExpressionExpression = 23,
+    CallExpressionCallee = 24,
+    CallExpressionTypeArguments = 25,
+    CallExpressionArguments = 26,
+    NewExpressionCallee = 27,
+    NewExpressionTypeArguments = 28,
+    NewExpressionArguments = 29,
+    SpreadElementArgument = 30,
+    UpdateExpressionArgument = 31,
+    UnaryExpressionArgument = 32,
+    BinaryExpressionLeft = 33,
+    BinaryExpressionRight = 34,
+    PrivateInExpressionLeft = 35,
+    PrivateInExpressionRight = 36,
+    LogicalExpressionLeft = 37,
+    LogicalExpressionRight = 38,
+    ConditionalExpressionTest = 39,
+    ConditionalExpressionConsequent = 40,
+    ConditionalExpressionAlternate = 41,
+    AssignmentExpressionLeft = 42,
+    AssignmentExpressionRight = 43,
+    ArrayAssignmentTargetElements = 44,
+    ArrayAssignmentTargetRest = 45,
+    ObjectAssignmentTargetProperties = 46,
+    ObjectAssignmentTargetRest = 47,
+    AssignmentTargetRestTarget = 48,
+    AssignmentTargetWithDefaultBinding = 49,
+    AssignmentTargetWithDefaultInit = 50,
+    AssignmentTargetPropertyIdentifierBinding = 51,
+    AssignmentTargetPropertyIdentifierInit = 52,
+    AssignmentTargetPropertyPropertyName = 53,
+    AssignmentTargetPropertyPropertyBinding = 54,
+    SequenceExpressionExpressions = 55,
+    AwaitExpressionArgument = 56,
+    ChainExpressionExpression = 57,
+    ParenthesizedExpressionExpression = 58,
+    DirectiveExpression = 59,
+    BlockStatementBody = 60,
+    VariableDeclarationDecorators = 61,
+    VariableDeclarationDeclarations = 62,
+    VariableDeclaratorId = 63,
+    VariableDeclaratorTypeAnnotation = 64,
+    VariableDeclaratorInit = 65,
+    ExpressionStatementExpression = 66,
+    IfStatementTest = 67,
+    IfStatementConsequent = 68,
+    IfStatementAlternate = 69,
+    DoWhileStatementBody = 70,
+    DoWhileStatementTest = 71,
+    WhileStatementTest = 72,
+    WhileStatementBody = 73,
+    ForStatementInit = 74,
+    ForStatementTest = 75,
+    ForStatementUpdate = 76,
+    ForStatementBody = 77,
+    ForInStatementLeft = 78,
+    ForInStatementRight = 79,
+    ForInStatementBody = 80,
+    ForOfStatementLeft = 81,
+    ForOfStatementRight = 82,
+    ForOfStatementBody = 83,
+    ContinueStatementLabel = 84,
+    BreakStatementLabel = 85,
+    ReturnStatementArgument = 86,
+    WithStatementObject = 87,
+    WithStatementBody = 88,
+    SwitchStatementDiscriminant = 89,
+    SwitchStatementCases = 90,
+    SwitchCaseTest = 91,
+    SwitchCaseConsequent = 92,
+    LabeledStatementLabel = 93,
+    LabeledStatementBody = 94,
+    ThrowStatementArgument = 95,
+    TryStatementBlock = 96,
+    TryStatementHandler = 97,
+    TryStatementFinalizer = 98,
+    CatchClauseParam = 99,
+    CatchClauseBody = 100,
+    CatchParameterPattern = 101,
+    CatchParameterTypeAnnotation = 102,
+    AssignmentPatternLeft = 103,
+    AssignmentPatternRight = 104,
+    ObjectPatternProperties = 105,
+    ObjectPatternRest = 106,
+    BindingPropertyKey = 107,
+    BindingPropertyValue = 108,
+    ArrayPatternElements = 109,
+    ArrayPatternRest = 110,
+    BindingRestElementArgument = 111,
+    FunctionDecorators = 112,
+    FunctionId = 113,
+    FunctionTypeParameters = 114,
+    FunctionThisParam = 115,
+    FunctionParams = 116,
+    FunctionReturnType = 117,
+    FunctionBody = 118,
+    FormalParametersItems = 119,
+    FormalParametersRest = 120,
+    FormalParameterDecorators = 121,
+    FormalParameterPattern = 122,
+    FormalParameterTypeAnnotation = 123,
+    FormalParameterInitializer = 124,
+    FormalParameterRestDecorators = 125,
+    FormalParameterRestRest = 126,
+    FormalParameterRestTypeAnnotation = 127,
+    FunctionBodyDirectives = 128,
+    FunctionBodyStatements = 129,
+    ArrowFunctionExpressionTypeParameters = 130,
+    ArrowFunctionExpressionParams = 131,
+    ArrowFunctionExpressionReturnType = 132,
+    ArrowFunctionExpressionBody = 133,
+    YieldExpressionArgument = 134,
+    ClassDecorators = 135,
+    ClassId = 136,
+    ClassTypeParameters = 137,
+    ClassHeritage = 138,
+    ClassImplements = 139,
+    ClassBody = 140,
+    ClassHeritageExpression = 141,
+    ClassHeritageTypeArguments = 142,
+    ClassBodyBody = 143,
+    MethodDefinitionDecorators = 144,
+    MethodDefinitionKey = 145,
+    MethodDefinitionValue = 146,
+    PropertyDefinitionDecorators = 147,
+    PropertyDefinitionKey = 148,
+    PropertyDefinitionTypeAnnotation = 149,
+    PropertyDefinitionValue = 150,
+    StaticBlockBody = 151,
+    AccessorPropertyDecorators = 152,
+    AccessorPropertyKey = 153,
+    AccessorPropertyTypeAnnotation = 154,
+    AccessorPropertyValue = 155,
+    ImportExpressionSource = 156,
+    ImportExpressionOptions = 157,
+    ImportDeclarationSpecifiers = 158,
+    ImportDeclarationSource = 159,
+    ImportDeclarationWithClause = 160,
+    LazyImportDeclarationSpecifiers = 161,
+    LazyImportDeclarationSource = 162,
+    LazyImportDeclarationWithClause = 163,
+    ImportSpecifierImported = 164,
+    ImportSpecifierLocal = 165,
+    ImportDefaultSpecifierLocal = 166,
+    ImportNamespaceSpecifierLocal = 167,
+    WithClauseWithEntries = 168,
+    ImportAttributeKey = 169,
+    ImportAttributeValue = 170,
+    ExportDeclarationDecorators = 171,
+    ExportDeclarationDeclaration = 172,
+    ExportNamedDeclarationSpecifiers = 173,
+    ExportFromDeclarationSpecifiers = 174,
+    ExportFromDeclarationSource = 175,
+    ExportFromDeclarationWithClause = 176,
+    ExportDefaultDeclarationDeclaration = 177,
+    ExportAllDeclarationExported = 178,
+    ExportAllDeclarationSource = 179,
+    ExportAllDeclarationWithClause = 180,
+    ExportSpecifierLocal = 181,
+    ExportSpecifierExported = 182,
+    V8IntrinsicExpressionName = 183,
+    V8IntrinsicExpressionArguments = 184,
+    JSXElementOpeningElement = 185,
+    JSXElementChildren = 186,
+    JSXElementClosingElement = 187,
+    JSXOpeningElementName = 188,
+    JSXOpeningElementTypeArguments = 189,
+    JSXOpeningElementAttributes = 190,
+    JSXClosingElementName = 191,
+    JSXFragmentOpeningFragment = 192,
+    JSXFragmentChildren = 193,
+    JSXFragmentClosingFragment = 194,
+    JSXNamespacedNameNamespace = 195,
+    JSXNamespacedNameName = 196,
+    JSXMemberExpressionObject = 197,
+    JSXMemberExpressionProperty = 198,
+    JSXExpressionContainerExpression = 199,
+    JSXAttributeName = 200,
+    JSXAttributeValue = 201,
+    JSXSpreadAttributeArgument = 202,
+    JSXSpreadChildExpression = 203,
+    TSThisParameterTypeAnnotation = 204,
+    TSEnumDeclarationDecorators = 205,
+    TSEnumDeclarationId = 206,
+    TSEnumDeclarationUnderlyingType = 207,
+    TSEnumDeclarationBody = 208,
+    TSEnumBodyMembers = 209,
+    TSEnumMemberId = 210,
+    TSEnumMemberInitializer = 211,
+    TSTypeAnnotationTypeAnnotation = 212,
+    TSLiteralTypeLiteral = 213,
+    TSConditionalTypeCheckType = 214,
+    TSConditionalTypeExtendsType = 215,
+    TSConditionalTypeTrueType = 216,
+    TSConditionalTypeFalseType = 217,
+    TSUnionTypeTypes = 218,
+    TSIntersectionTypeTypes = 219,
+    TSParenthesizedTypeTypeAnnotation = 220,
+    TSTypeOperatorTypeAnnotation = 221,
+    TSArrayTypeElementType = 222,
+    TSIndexedAccessTypeObjectType = 223,
+    TSIndexedAccessTypeIndexType = 224,
+    TSTupleTypeElementTypes = 225,
+    TSNamedTupleMemberLabel = 226,
+    TSNamedTupleMemberElementType = 227,
+    TSOptionalTypeTypeAnnotation = 228,
+    TSRestTypeTypeAnnotation = 229,
+    TSTypeReferenceTypeName = 230,
+    TSTypeReferenceTypeArguments = 231,
+    TSQualifiedNameLeft = 232,
+    TSQualifiedNameRight = 233,
+    TSTypeParameterInstantiationParams = 234,
+    TSTypeParameterName = 235,
+    TSTypeParameterConstraint = 236,
+    TSTypeParameterDefault = 237,
+    TSTypeParameterDeclarationParams = 238,
+    TSTypeAliasDeclarationDecorators = 239,
+    TSTypeAliasDeclarationId = 240,
+    TSTypeAliasDeclarationTypeParameters = 241,
+    TSTypeAliasDeclarationTypeAnnotation = 242,
+    TSClassImplementsExpression = 243,
+    TSClassImplementsTypeArguments = 244,
+    TSInterfaceDeclarationDecorators = 245,
+    TSInterfaceDeclarationId = 246,
+    TSInterfaceDeclarationTypeParameters = 247,
+    TSInterfaceDeclarationExtends = 248,
+    TSInterfaceDeclarationBody = 249,
+    TSInterfaceBodyBody = 250,
+    TSPropertySignatureKey = 251,
+    TSPropertySignatureTypeAnnotation = 252,
+    TSIndexSignatureParameter = 253,
+    TSIndexSignatureTypeAnnotation = 254,
+    TSCallSignatureDeclarationTypeParameters = 255,
+    TSCallSignatureDeclarationThisParam = 256,
+    TSCallSignatureDeclarationParams = 257,
+    TSCallSignatureDeclarationReturnType = 258,
+    TSMethodSignatureKey = 259,
+    TSMethodSignatureTypeParameters = 260,
+    TSMethodSignatureThisParam = 261,
+    TSMethodSignatureParams = 262,
+    TSMethodSignatureReturnType = 263,
+    TSConstructSignatureDeclarationTypeParameters = 264,
+    TSConstructSignatureDeclarationParams = 265,
+    TSConstructSignatureDeclarationReturnType = 266,
+    TSIndexSignatureNameTypeAnnotation = 267,
+    TSInterfaceHeritageTypeName = 268,
+    TSInterfaceHeritageTypeArguments = 269,
+    TSTypePredicateParameterName = 270,
+    TSTypePredicateTypeAnnotation = 271,
+    TSExternalModuleDeclarationId = 272,
+    TSExternalModuleDeclarationAttributes = 273,
+    TSExternalModuleDeclarationBody = 274,
+    TSNamespaceDeclarationId = 275,
+    TSNamespaceDeclarationBody = 276,
+    TSGlobalDeclarationBody = 277,
+    TSModuleBlockDirectives = 278,
+    TSModuleBlockBody = 279,
+    TSTypeLiteralMembers = 280,
+    TSInferTypeTypeParameter = 281,
+    TSTypeQueryExprName = 282,
+    TSTypeQueryTypeArguments = 283,
+    TSImportTypeSource = 284,
+    TSImportTypeOptions = 285,
+    TSImportTypeQualifier = 286,
+    TSImportTypeTypeArguments = 287,
+    TSImportTypeQualifiedNameLeft = 288,
+    TSImportTypeQualifiedNameRight = 289,
+    TSFunctionTypeTypeParameters = 290,
+    TSFunctionTypeThisParam = 291,
+    TSFunctionTypeParams = 292,
+    TSFunctionTypeReturnType = 293,
+    TSConstructorTypeTypeParameters = 294,
+    TSConstructorTypeParams = 295,
+    TSConstructorTypeReturnType = 296,
+    TSMappedTypeKey = 297,
+    TSMappedTypeConstraint = 298,
+    TSMappedTypeNameType = 299,
+    TSMappedTypeTypeAnnotation = 300,
+    TSTemplateLiteralTypeQuasis = 301,
+    TSTemplateLiteralTypeTypes = 302,
+    TSAsExpressionExpression = 303,
+    TSAsExpressionTypeAnnotation = 304,
+    TSSatisfiesExpressionExpression = 305,
+    TSSatisfiesExpressionTypeAnnotation = 306,
+    TSTypeAssertionTypeAnnotation = 307,
+    TSTypeAssertionExpression = 308,
+    TSImportEqualsDeclarationId = 309,
+    TSImportEqualsDeclarationModuleReference = 310,
+    TSExternalModuleReferenceExpression = 311,
+    TSNonNullExpressionExpression = 312,
+    DecoratorExpression = 313,
+    TSExportAssignmentExpression = 314,
+    TSNamespaceExportDeclarationId = 315,
+    TSInstantiationExpressionExpression = 316,
+    TSInstantiationExpressionTypeArguments = 317,
+    JSDocNullableTypeTypeAnnotation = 318,
+    JSDocNonNullableTypeTypeAnnotation = 319,
+    StructStatementDecorators = 320,
+    StructStatementId = 321,
+    StructStatementTypeParameters = 322,
+    StructStatementSuperClass = 323,
+    StructStatementSuperTypeArguments = 324,
+    StructStatementImplements = 325,
+    StructStatementBody = 326,
+    StructBodyBody = 327,
+    ArkUIComponentExpressionCallee = 328,
+    ArkUIComponentExpressionTypeArguments = 329,
+    ArkUIComponentExpressionArguments = 330,
+    ArkUIComponentExpressionChildren = 331,
+    ArkUIComponentExpressionChainExpressions = 332,
+    AnnotationDeclarationDecorators = 333,
+    AnnotationDeclarationId = 334,
+    AnnotationDeclarationBody = 335,
+    AnnotationBodyBody = 336,
+    ETSPackageDeclarationName = 337,
+    ETSInstanceOfExpressionLeft = 338,
+    ETSInstanceOfExpressionRight = 339,
+    ETSNewClassInstanceExpressionTypeAnnotation = 340,
+    ETSNewClassInstanceExpressionArguments = 341,
+    ETSNewArrayInstanceExpressionTypeAnnotation = 342,
+    ETSNewArrayInstanceExpressionDimension = 343,
+    ETSNewMultiDimArrayInstanceExpressionTypeAnnotation = 344,
+    ETSNewMultiDimArrayInstanceExpressionDimensions = 345,
+    ETSTrailingBlockExpressionCall = 346,
+    ETSTrailingBlockExpressionBlock = 347,
+    ETSOverloadDeclarationDecorators = 348,
+    ETSOverloadDeclarationKey = 349,
+    ETSOverloadDeclarationOverloads = 350,
 }
 
 /// Ancestor type used in AST traversal.
@@ -403,6 +406,10 @@ pub enum Ancestor<'a, 't> {
     ObjectPropertyKey(ObjectPropertyWithoutKey<'a, 't>) = AncestorType::ObjectPropertyKey as u16,
     ObjectPropertyValue(ObjectPropertyWithoutValue<'a, 't>) =
         AncestorType::ObjectPropertyValue as u16,
+    ObjectMethodPropertyKey(ObjectMethodPropertyWithoutKey<'a, 't>) =
+        AncestorType::ObjectMethodPropertyKey as u16,
+    ObjectMethodPropertyValue(ObjectMethodPropertyWithoutValue<'a, 't>) =
+        AncestorType::ObjectMethodPropertyValue as u16,
     TemplateLiteralQuasis(TemplateLiteralWithoutQuasis<'a, 't>) =
         AncestorType::TemplateLiteralQuasis as u16,
     TemplateLiteralExpressions(TemplateLiteralWithoutExpressions<'a, 't>) =
@@ -893,6 +900,8 @@ pub enum Ancestor<'a, 't> {
         AncestorType::TSTypePredicateTypeAnnotation as u16,
     TSExternalModuleDeclarationId(TSExternalModuleDeclarationWithoutId<'a, 't>) =
         AncestorType::TSExternalModuleDeclarationId as u16,
+    TSExternalModuleDeclarationAttributes(TSExternalModuleDeclarationWithoutAttributes<'a, 't>) =
+        AncestorType::TSExternalModuleDeclarationAttributes as u16,
     TSExternalModuleDeclarationBody(TSExternalModuleDeclarationWithoutBody<'a, 't>) =
         AncestorType::TSExternalModuleDeclarationBody as u16,
     TSNamespaceDeclarationId(TSNamespaceDeclarationWithoutId<'a, 't>) =
@@ -1068,6 +1077,11 @@ impl<'a, 't> Ancestor<'a, 't> {
     #[inline]
     pub fn is_object_property(self) -> bool {
         matches!(self, Self::ObjectPropertyKey(_) | Self::ObjectPropertyValue(_))
+    }
+
+    #[inline]
+    pub fn is_object_method_property(self) -> bool {
+        matches!(self, Self::ObjectMethodPropertyKey(_) | Self::ObjectMethodPropertyValue(_))
     }
 
     #[inline]
@@ -1929,7 +1943,9 @@ impl<'a, 't> Ancestor<'a, 't> {
     pub fn is_ts_external_module_declaration(self) -> bool {
         matches!(
             self,
-            Self::TSExternalModuleDeclarationId(_) | Self::TSExternalModuleDeclarationBody(_)
+            Self::TSExternalModuleDeclarationId(_)
+                | Self::TSExternalModuleDeclarationAttributes(_)
+                | Self::TSExternalModuleDeclarationBody(_)
         )
     }
 
@@ -2228,6 +2244,7 @@ impl<'a, 't> Ancestor<'a, 't> {
         matches!(
             self,
             Self::ObjectPropertyKey(_)
+                | Self::ObjectMethodPropertyKey(_)
                 | Self::AssignmentTargetPropertyPropertyName(_)
                 | Self::BindingPropertyKey(_)
                 | Self::MethodDefinitionKey(_)
@@ -2339,17 +2356,18 @@ impl<'a, 't> Ancestor<'a, 't> {
     }
 
     #[inline]
-    pub fn is_parent_of_assignment_target_maybe_default(self) -> bool {
-        matches!(
-            self,
-            Self::ArrayAssignmentTargetElements(_)
-                | Self::AssignmentTargetPropertyPropertyBinding(_)
-        )
+    pub fn is_parent_of_array_assignment_target_element(self) -> bool {
+        matches!(self, Self::ArrayAssignmentTargetElements(_))
     }
 
     #[inline]
     pub fn is_parent_of_assignment_target_property(self) -> bool {
         matches!(self, Self::ObjectAssignmentTargetProperties(_))
+    }
+
+    #[inline]
+    pub fn is_parent_of_assignment_target_maybe_default(self) -> bool {
+        matches!(self, Self::AssignmentTargetPropertyPropertyBinding(_))
     }
 
     #[inline]
@@ -2365,7 +2383,6 @@ impl<'a, 't> Ancestor<'a, 't> {
                 | Self::CatchParameterPattern(_)
                 | Self::AssignmentPatternLeft(_)
                 | Self::BindingPropertyValue(_)
-                | Self::ArrayPatternElements(_)
                 | Self::BindingRestElementArgument(_)
                 | Self::FormalParameterPattern(_)
         )
@@ -2379,6 +2396,11 @@ impl<'a, 't> Ancestor<'a, 't> {
     #[inline]
     pub fn is_parent_of_for_statement_left(self) -> bool {
         matches!(self, Self::ForInStatementLeft(_) | Self::ForOfStatementLeft(_))
+    }
+
+    #[inline]
+    pub fn is_parent_of_array_pattern_element(self) -> bool {
+        matches!(self, Self::ArrayPatternElements(_))
     }
 
     #[inline]
@@ -2585,6 +2607,8 @@ impl<'a, 't> GetAddress for Ancestor<'a, 't> {
             Self::ObjectExpressionProperties(a) => a.address(),
             Self::ObjectPropertyKey(a) => a.address(),
             Self::ObjectPropertyValue(a) => a.address(),
+            Self::ObjectMethodPropertyKey(a) => a.address(),
+            Self::ObjectMethodPropertyValue(a) => a.address(),
             Self::TemplateLiteralQuasis(a) => a.address(),
             Self::TemplateLiteralExpressions(a) => a.address(),
             Self::TaggedTemplateExpressionTag(a) => a.address(),
@@ -2848,6 +2872,7 @@ impl<'a, 't> GetAddress for Ancestor<'a, 't> {
             Self::TSTypePredicateParameterName(a) => a.address(),
             Self::TSTypePredicateTypeAnnotation(a) => a.address(),
             Self::TSExternalModuleDeclarationId(a) => a.address(),
+            Self::TSExternalModuleDeclarationAttributes(a) => a.address(),
             Self::TSExternalModuleDeclarationBody(a) => a.address(),
             Self::TSNamespaceDeclarationId(a) => a.address(),
             Self::TSNamespaceDeclarationBody(a) => a.address(),
@@ -2938,6 +2963,7 @@ pub(crate) const OFFSET_PROGRAM_HASHBANG: usize = offset_of!(Program, hashbang);
 pub(crate) const OFFSET_PROGRAM_DIRECTIVES: usize = offset_of!(Program, directives);
 pub(crate) const OFFSET_PROGRAM_BODY: usize = offset_of!(Program, body);
 pub(crate) const OFFSET_PROGRAM_SCOPE_ID: usize = offset_of!(Program, scope_id);
+pub(crate) const OFFSET_PROGRAM_NEXT_NODE_ID: usize = offset_of!(Program, next_node_id);
 
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug)]
@@ -2993,6 +3019,13 @@ impl<'a, 't> ProgramWithoutHashbang<'a, 't> {
     pub fn scope_id(self) -> &'t Cell<Option<ScopeId>> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_PROGRAM_SCOPE_ID) as *const Cell<Option<ScopeId>>)
+        }
+    }
+
+    #[inline]
+    pub fn next_node_id(self) -> &'t NodeIdCounter<'a> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_PROGRAM_NEXT_NODE_ID) as *const NodeIdCounter<'a>)
         }
     }
 }
@@ -3059,6 +3092,13 @@ impl<'a, 't> ProgramWithoutDirectives<'a, 't> {
             &*((self.0 as *const u8).add(OFFSET_PROGRAM_SCOPE_ID) as *const Cell<Option<ScopeId>>)
         }
     }
+
+    #[inline]
+    pub fn next_node_id(self) -> &'t NodeIdCounter<'a> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_PROGRAM_NEXT_NODE_ID) as *const NodeIdCounter<'a>)
+        }
+    }
 }
 
 impl<'a, 't> GetAddress for ProgramWithoutDirectives<'a, 't> {
@@ -3122,6 +3162,13 @@ impl<'a, 't> ProgramWithoutBody<'a, 't> {
     pub fn scope_id(self) -> &'t Cell<Option<ScopeId>> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_PROGRAM_SCOPE_ID) as *const Cell<Option<ScopeId>>)
+        }
+    }
+
+    #[inline]
+    pub fn next_node_id(self) -> &'t NodeIdCounter<'a> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_PROGRAM_NEXT_NODE_ID) as *const NodeIdCounter<'a>)
         }
     }
 }
@@ -3200,12 +3247,10 @@ impl<'a, 't> GetAddress for ObjectExpressionWithoutProperties<'a, 't> {
 
 pub(crate) const OFFSET_OBJECT_PROPERTY_NODE_ID: usize = offset_of!(ObjectProperty, node_id);
 pub(crate) const OFFSET_OBJECT_PROPERTY_SPAN: usize = offset_of!(ObjectProperty, span);
-pub(crate) const OFFSET_OBJECT_PROPERTY_KIND: usize = offset_of!(ObjectProperty, kind);
 pub(crate) const OFFSET_OBJECT_PROPERTY_KEY: usize = offset_of!(ObjectProperty, key);
 pub(crate) const OFFSET_OBJECT_PROPERTY_VALUE: usize = offset_of!(ObjectProperty, value);
-pub(crate) const OFFSET_OBJECT_PROPERTY_METHOD: usize = offset_of!(ObjectProperty, method);
 pub(crate) const OFFSET_OBJECT_PROPERTY_SHORTHAND: usize = offset_of!(ObjectProperty, shorthand);
-pub(crate) const OFFSET_OBJECT_PROPERTY_COMPUTED: usize = offset_of!(ObjectProperty, computed);
+pub(crate) const OFFSET_OBJECT_PROPERTY_KIND: usize = offset_of!(ObjectProperty, kind);
 
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug)]
@@ -3228,20 +3273,10 @@ impl<'a, 't> ObjectPropertyWithoutKey<'a, 't> {
     }
 
     #[inline]
-    pub fn kind(self) -> &'t PropertyKind {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_KIND) as *const PropertyKind) }
-    }
-
-    #[inline]
     pub fn value(self) -> &'t Expression<'a> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_VALUE) as *const Expression<'a>)
         }
-    }
-
-    #[inline]
-    pub fn method(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_METHOD) as *const bool) }
     }
 
     #[inline]
@@ -3250,8 +3285,8 @@ impl<'a, 't> ObjectPropertyWithoutKey<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_COMPUTED) as *const bool) }
+    pub fn kind(self) -> &'t PropertyKind {
+        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_KIND) as *const PropertyKind) }
     }
 }
 
@@ -3283,20 +3318,10 @@ impl<'a, 't> ObjectPropertyWithoutValue<'a, 't> {
     }
 
     #[inline]
-    pub fn kind(self) -> &'t PropertyKind {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_KIND) as *const PropertyKind) }
-    }
-
-    #[inline]
     pub fn key(self) -> &'t PropertyKey<'a> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_KEY) as *const PropertyKey<'a>)
         }
-    }
-
-    #[inline]
-    pub fn method(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_METHOD) as *const bool) }
     }
 
     #[inline]
@@ -3305,12 +3330,110 @@ impl<'a, 't> ObjectPropertyWithoutValue<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_COMPUTED) as *const bool) }
+    pub fn kind(self) -> &'t PropertyKind {
+        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_PROPERTY_KIND) as *const PropertyKind) }
     }
 }
 
 impl<'a, 't> GetAddress for ObjectPropertyWithoutValue<'a, 't> {
+    #[inline]
+    fn address(&self) -> Address {
+        unsafe { Address::from_ptr(self.0) }
+    }
+}
+
+pub(crate) const OFFSET_OBJECT_METHOD_PROPERTY_NODE_ID: usize =
+    offset_of!(ObjectMethodProperty, node_id);
+pub(crate) const OFFSET_OBJECT_METHOD_PROPERTY_SPAN: usize = offset_of!(ObjectMethodProperty, span);
+pub(crate) const OFFSET_OBJECT_METHOD_PROPERTY_KIND: usize = offset_of!(ObjectMethodProperty, kind);
+pub(crate) const OFFSET_OBJECT_METHOD_PROPERTY_KEY: usize = offset_of!(ObjectMethodProperty, key);
+pub(crate) const OFFSET_OBJECT_METHOD_PROPERTY_VALUE: usize =
+    offset_of!(ObjectMethodProperty, value);
+
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug)]
+pub struct ObjectMethodPropertyWithoutKey<'a, 't>(
+    pub(crate) *const ObjectMethodProperty<'a>,
+    pub(crate) PhantomData<&'t ()>,
+);
+
+impl<'a, 't> ObjectMethodPropertyWithoutKey<'a, 't> {
+    #[inline]
+    pub fn node_id(self) -> &'t Cell<NodeId> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_NODE_ID)
+                as *const Cell<NodeId>)
+        }
+    }
+
+    #[inline]
+    pub fn span(self) -> &'t Span {
+        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_SPAN) as *const Span) }
+    }
+
+    #[inline]
+    pub fn kind(self) -> &'t ObjectMethodKind {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_KIND)
+                as *const ObjectMethodKind)
+        }
+    }
+
+    #[inline]
+    pub fn value(self) -> &'t ArenaBox<'a, Function<'a>> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_VALUE)
+                as *const ArenaBox<'a, Function<'a>>)
+        }
+    }
+}
+
+impl<'a, 't> GetAddress for ObjectMethodPropertyWithoutKey<'a, 't> {
+    #[inline]
+    fn address(&self) -> Address {
+        unsafe { Address::from_ptr(self.0) }
+    }
+}
+
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug)]
+pub struct ObjectMethodPropertyWithoutValue<'a, 't>(
+    pub(crate) *const ObjectMethodProperty<'a>,
+    pub(crate) PhantomData<&'t ()>,
+);
+
+impl<'a, 't> ObjectMethodPropertyWithoutValue<'a, 't> {
+    #[inline]
+    pub fn node_id(self) -> &'t Cell<NodeId> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_NODE_ID)
+                as *const Cell<NodeId>)
+        }
+    }
+
+    #[inline]
+    pub fn span(self) -> &'t Span {
+        unsafe { &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_SPAN) as *const Span) }
+    }
+
+    #[inline]
+    pub fn kind(self) -> &'t ObjectMethodKind {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_KIND)
+                as *const ObjectMethodKind)
+        }
+    }
+
+    #[inline]
+    pub fn key(self) -> &'t PropertyKey<'a> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_OBJECT_METHOD_PROPERTY_KEY)
+                as *const PropertyKey<'a>)
+        }
+    }
+}
+
+impl<'a, 't> GetAddress for ObjectMethodPropertyWithoutValue<'a, 't> {
     #[inline]
     fn address(&self) -> Address {
         unsafe { Address::from_ptr(self.0) }
@@ -5043,10 +5166,10 @@ impl<'a, 't> ArrayAssignmentTargetWithoutRest<'a, 't> {
     }
 
     #[inline]
-    pub fn elements(self) -> &'t ArenaVec<'a, Option<AssignmentTargetMaybeDefault<'a>>> {
+    pub fn elements(self) -> &'t ArenaVec<'a, ArrayAssignmentTargetElement<'a>> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_ARRAY_ASSIGNMENT_TARGET_ELEMENTS)
-                as *const ArenaVec<'a, Option<AssignmentTargetMaybeDefault<'a>>>)
+                as *const ArenaVec<'a, ArrayAssignmentTargetElement<'a>>)
         }
     }
 }
@@ -5364,8 +5487,6 @@ pub(crate) const OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_NAME: usize =
     offset_of!(AssignmentTargetPropertyProperty, name);
 pub(crate) const OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_BINDING: usize =
     offset_of!(AssignmentTargetPropertyProperty, binding);
-pub(crate) const OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_COMPUTED: usize =
-    offset_of!(AssignmentTargetPropertyProperty, computed);
 
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug)]
@@ -5396,14 +5517,6 @@ impl<'a, 't> AssignmentTargetPropertyPropertyWithoutName<'a, 't> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_BINDING)
                 as *const AssignmentTargetMaybeDefault<'a>)
-        }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe {
-            &*((self.0 as *const u8).add(OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_COMPUTED)
-                as *const bool)
         }
     }
 }
@@ -5444,14 +5557,6 @@ impl<'a, 't> AssignmentTargetPropertyPropertyWithoutBinding<'a, 't> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_NAME)
                 as *const PropertyKey<'a>)
-        }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe {
-            &*((self.0 as *const u8).add(OFFSET_ASSIGNMENT_TARGET_PROPERTY_PROPERTY_COMPUTED)
-                as *const bool)
         }
     }
 }
@@ -7752,7 +7857,6 @@ pub(crate) const OFFSET_BINDING_PROPERTY_SPAN: usize = offset_of!(BindingPropert
 pub(crate) const OFFSET_BINDING_PROPERTY_KEY: usize = offset_of!(BindingProperty, key);
 pub(crate) const OFFSET_BINDING_PROPERTY_VALUE: usize = offset_of!(BindingProperty, value);
 pub(crate) const OFFSET_BINDING_PROPERTY_SHORTHAND: usize = offset_of!(BindingProperty, shorthand);
-pub(crate) const OFFSET_BINDING_PROPERTY_COMPUTED: usize = offset_of!(BindingProperty, computed);
 
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug)]
@@ -7785,11 +7889,6 @@ impl<'a, 't> BindingPropertyWithoutKey<'a, 't> {
     #[inline]
     pub fn shorthand(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_BINDING_PROPERTY_SHORTHAND) as *const bool) }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_BINDING_PROPERTY_COMPUTED) as *const bool) }
     }
 }
 
@@ -7830,11 +7929,6 @@ impl<'a, 't> BindingPropertyWithoutValue<'a, 't> {
     #[inline]
     pub fn shorthand(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_BINDING_PROPERTY_SHORTHAND) as *const bool) }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_BINDING_PROPERTY_COMPUTED) as *const bool) }
     }
 }
 
@@ -7907,10 +8001,10 @@ impl<'a, 't> ArrayPatternWithoutRest<'a, 't> {
     }
 
     #[inline]
-    pub fn elements(self) -> &'t ArenaVec<'a, Option<BindingPattern<'a>>> {
+    pub fn elements(self) -> &'t ArenaVec<'a, ArrayPatternElement<'a>> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_ARRAY_PATTERN_ELEMENTS)
-                as *const ArenaVec<'a, Option<BindingPattern<'a>>>)
+                as *const ArenaVec<'a, ArrayPatternElement<'a>>)
         }
     }
 }
@@ -10550,7 +10644,6 @@ pub(crate) const OFFSET_METHOD_DEFINITION_DECORATORS: usize =
 pub(crate) const OFFSET_METHOD_DEFINITION_KEY: usize = offset_of!(MethodDefinition, key);
 pub(crate) const OFFSET_METHOD_DEFINITION_VALUE: usize = offset_of!(MethodDefinition, value);
 pub(crate) const OFFSET_METHOD_DEFINITION_KIND: usize = offset_of!(MethodDefinition, kind);
-pub(crate) const OFFSET_METHOD_DEFINITION_COMPUTED: usize = offset_of!(MethodDefinition, computed);
 pub(crate) const OFFSET_METHOD_DEFINITION_STATIC: usize = offset_of!(MethodDefinition, r#static);
 pub(crate) const OFFSET_METHOD_DEFINITION_OVERRIDE: usize =
     offset_of!(MethodDefinition, r#override);
@@ -10609,11 +10702,6 @@ impl<'a, 't> MethodDefinitionWithoutDecorators<'a, 't> {
             &*((self.0 as *const u8).add(OFFSET_METHOD_DEFINITION_KIND)
                 as *const MethodDefinitionKind)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_METHOD_DEFINITION_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -10710,11 +10798,6 @@ impl<'a, 't> MethodDefinitionWithoutKey<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_METHOD_DEFINITION_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn r#static(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_METHOD_DEFINITION_STATIC) as *const bool) }
     }
@@ -10807,11 +10890,6 @@ impl<'a, 't> MethodDefinitionWithoutValue<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_METHOD_DEFINITION_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn r#static(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_METHOD_DEFINITION_STATIC) as *const bool) }
     }
@@ -10862,8 +10940,6 @@ pub(crate) const OFFSET_PROPERTY_DEFINITION_KEY: usize = offset_of!(PropertyDefi
 pub(crate) const OFFSET_PROPERTY_DEFINITION_TYPE_ANNOTATION: usize =
     offset_of!(PropertyDefinition, type_annotation);
 pub(crate) const OFFSET_PROPERTY_DEFINITION_VALUE: usize = offset_of!(PropertyDefinition, value);
-pub(crate) const OFFSET_PROPERTY_DEFINITION_COMPUTED: usize =
-    offset_of!(PropertyDefinition, computed);
 pub(crate) const OFFSET_PROPERTY_DEFINITION_STATIC: usize =
     offset_of!(PropertyDefinition, r#static);
 pub(crate) const OFFSET_PROPERTY_DEFINITION_DECLARE: usize =
@@ -10928,11 +11004,6 @@ impl<'a, 't> PropertyDefinitionWithoutDecorators<'a, 't> {
             &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_VALUE)
                 as *const Option<Expression<'a>>)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -11034,11 +11105,6 @@ impl<'a, 't> PropertyDefinitionWithoutKey<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn r#static(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_STATIC) as *const bool) }
     }
@@ -11133,11 +11199,6 @@ impl<'a, 't> PropertyDefinitionWithoutTypeAnnotation<'a, 't> {
             &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_VALUE)
                 as *const Option<Expression<'a>>)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -11238,11 +11299,6 @@ impl<'a, 't> PropertyDefinitionWithoutValue<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn r#static(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_PROPERTY_DEFINITION_STATIC) as *const bool) }
     }
@@ -11336,7 +11392,6 @@ pub(crate) const OFFSET_ACCESSOR_PROPERTY_KEY: usize = offset_of!(AccessorProper
 pub(crate) const OFFSET_ACCESSOR_PROPERTY_TYPE_ANNOTATION: usize =
     offset_of!(AccessorProperty, type_annotation);
 pub(crate) const OFFSET_ACCESSOR_PROPERTY_VALUE: usize = offset_of!(AccessorProperty, value);
-pub(crate) const OFFSET_ACCESSOR_PROPERTY_COMPUTED: usize = offset_of!(AccessorProperty, computed);
 pub(crate) const OFFSET_ACCESSOR_PROPERTY_STATIC: usize = offset_of!(AccessorProperty, r#static);
 pub(crate) const OFFSET_ACCESSOR_PROPERTY_OVERRIDE: usize =
     offset_of!(AccessorProperty, r#override);
@@ -11393,11 +11448,6 @@ impl<'a, 't> AccessorPropertyWithoutDecorators<'a, 't> {
             &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_VALUE)
                 as *const Option<Expression<'a>>)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -11484,11 +11534,6 @@ impl<'a, 't> AccessorPropertyWithoutKey<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn r#static(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_STATIC) as *const bool) }
     }
@@ -11571,11 +11616,6 @@ impl<'a, 't> AccessorPropertyWithoutTypeAnnotation<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn r#static(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_STATIC) as *const bool) }
     }
@@ -11655,11 +11695,6 @@ impl<'a, 't> AccessorPropertyWithoutValue<'a, 't> {
             &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_TYPE_ANNOTATION)
                 as *const Option<ArenaBox<'a, TSTypeAnnotation<'a>>>)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_ACCESSOR_PROPERTY_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -16312,8 +16347,6 @@ impl<'a, 't> GetAddress for TSInterfaceBodyWithoutBody<'a, 't> {
 pub(crate) const OFFSET_TS_PROPERTY_SIGNATURE_NODE_ID: usize =
     offset_of!(TSPropertySignature, node_id);
 pub(crate) const OFFSET_TS_PROPERTY_SIGNATURE_SPAN: usize = offset_of!(TSPropertySignature, span);
-pub(crate) const OFFSET_TS_PROPERTY_SIGNATURE_COMPUTED: usize =
-    offset_of!(TSPropertySignature, computed);
 pub(crate) const OFFSET_TS_PROPERTY_SIGNATURE_OPTIONAL: usize =
     offset_of!(TSPropertySignature, optional);
 pub(crate) const OFFSET_TS_PROPERTY_SIGNATURE_READONLY: usize =
@@ -16341,13 +16374,6 @@ impl<'a, 't> TSPropertySignatureWithoutKey<'a, 't> {
     #[inline]
     pub fn span(self) -> &'t Span {
         unsafe { &*((self.0 as *const u8).add(OFFSET_TS_PROPERTY_SIGNATURE_SPAN) as *const Span) }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe {
-            &*((self.0 as *const u8).add(OFFSET_TS_PROPERTY_SIGNATURE_COMPUTED) as *const bool)
-        }
     }
 
     #[inline]
@@ -16399,13 +16425,6 @@ impl<'a, 't> TSPropertySignatureWithoutTypeAnnotation<'a, 't> {
     #[inline]
     pub fn span(self) -> &'t Span {
         unsafe { &*((self.0 as *const u8).add(OFFSET_TS_PROPERTY_SIGNATURE_SPAN) as *const Span) }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe {
-            &*((self.0 as *const u8).add(OFFSET_TS_PROPERTY_SIGNATURE_COMPUTED) as *const bool)
-        }
     }
 
     #[inline]
@@ -16809,8 +16828,6 @@ impl<'a, 't> GetAddress for TSCallSignatureDeclarationWithoutReturnType<'a, 't> 
 pub(crate) const OFFSET_TS_METHOD_SIGNATURE_NODE_ID: usize = offset_of!(TSMethodSignature, node_id);
 pub(crate) const OFFSET_TS_METHOD_SIGNATURE_SPAN: usize = offset_of!(TSMethodSignature, span);
 pub(crate) const OFFSET_TS_METHOD_SIGNATURE_KEY: usize = offset_of!(TSMethodSignature, key);
-pub(crate) const OFFSET_TS_METHOD_SIGNATURE_COMPUTED: usize =
-    offset_of!(TSMethodSignature, computed);
 pub(crate) const OFFSET_TS_METHOD_SIGNATURE_OPTIONAL: usize =
     offset_of!(TSMethodSignature, optional);
 pub(crate) const OFFSET_TS_METHOD_SIGNATURE_KIND: usize = offset_of!(TSMethodSignature, kind);
@@ -16842,11 +16859,6 @@ impl<'a, 't> TSMethodSignatureWithoutKey<'a, 't> {
     #[inline]
     pub fn span(self) -> &'t Span {
         unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_SPAN) as *const Span) }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -16938,11 +16950,6 @@ impl<'a, 't> TSMethodSignatureWithoutTypeParameters<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn optional(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_OPTIONAL) as *const bool) }
     }
@@ -17020,11 +17027,6 @@ impl<'a, 't> TSMethodSignatureWithoutThisParam<'a, 't> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_KEY) as *const PropertyKey<'a>)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -17108,11 +17110,6 @@ impl<'a, 't> TSMethodSignatureWithoutParams<'a, 't> {
     }
 
     #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_COMPUTED) as *const bool) }
-    }
-
-    #[inline]
     pub fn optional(self) -> &'t bool {
         unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_OPTIONAL) as *const bool) }
     }
@@ -17190,11 +17187,6 @@ impl<'a, 't> TSMethodSignatureWithoutReturnType<'a, 't> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_KEY) as *const PropertyKey<'a>)
         }
-    }
-
-    #[inline]
-    pub fn computed(self) -> &'t bool {
-        unsafe { &*((self.0 as *const u8).add(OFFSET_TS_METHOD_SIGNATURE_COMPUTED) as *const bool) }
     }
 
     #[inline]
@@ -17654,6 +17646,8 @@ pub(crate) const OFFSET_TS_EXTERNAL_MODULE_DECLARATION_SPAN: usize =
     offset_of!(TSExternalModuleDeclaration, span);
 pub(crate) const OFFSET_TS_EXTERNAL_MODULE_DECLARATION_ID: usize =
     offset_of!(TSExternalModuleDeclaration, id);
+pub(crate) const OFFSET_TS_EXTERNAL_MODULE_DECLARATION_ATTRIBUTES: usize =
+    offset_of!(TSExternalModuleDeclaration, attributes);
 pub(crate) const OFFSET_TS_EXTERNAL_MODULE_DECLARATION_BODY: usize =
     offset_of!(TSExternalModuleDeclaration, body);
 pub(crate) const OFFSET_TS_EXTERNAL_MODULE_DECLARATION_DECLARE: usize =
@@ -17681,6 +17675,14 @@ impl<'a, 't> TSExternalModuleDeclarationWithoutId<'a, 't> {
     pub fn span(self) -> &'t Span {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_SPAN) as *const Span)
+        }
+    }
+
+    #[inline]
+    pub fn attributes(self) -> &'t Option<ArenaBox<'a, WithClause<'a>>> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_ATTRIBUTES)
+                as *const Option<ArenaBox<'a, WithClause<'a>>>)
         }
     }
 
@@ -17718,6 +17720,69 @@ impl<'a, 't> GetAddress for TSExternalModuleDeclarationWithoutId<'a, 't> {
 
 #[repr(transparent)]
 #[derive(Clone, Copy, Debug)]
+pub struct TSExternalModuleDeclarationWithoutAttributes<'a, 't>(
+    pub(crate) *const TSExternalModuleDeclaration<'a>,
+    pub(crate) PhantomData<&'t ()>,
+);
+
+impl<'a, 't> TSExternalModuleDeclarationWithoutAttributes<'a, 't> {
+    #[inline]
+    pub fn node_id(self) -> &'t Cell<NodeId> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_NODE_ID)
+                as *const Cell<NodeId>)
+        }
+    }
+
+    #[inline]
+    pub fn span(self) -> &'t Span {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_SPAN) as *const Span)
+        }
+    }
+
+    #[inline]
+    pub fn id(self) -> &'t StringLiteral<'a> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_ID)
+                as *const StringLiteral<'a>)
+        }
+    }
+
+    #[inline]
+    pub fn body(self) -> &'t Option<ArenaBox<'a, TSModuleBlock<'a>>> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_BODY)
+                as *const Option<ArenaBox<'a, TSModuleBlock<'a>>>)
+        }
+    }
+
+    #[inline]
+    pub fn declare(self) -> &'t bool {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_DECLARE)
+                as *const bool)
+        }
+    }
+
+    #[inline]
+    pub fn scope_id(self) -> &'t Cell<Option<ScopeId>> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_SCOPE_ID)
+                as *const Cell<Option<ScopeId>>)
+        }
+    }
+}
+
+impl<'a, 't> GetAddress for TSExternalModuleDeclarationWithoutAttributes<'a, 't> {
+    #[inline]
+    fn address(&self) -> Address {
+        unsafe { Address::from_ptr(self.0) }
+    }
+}
+
+#[repr(transparent)]
+#[derive(Clone, Copy, Debug)]
 pub struct TSExternalModuleDeclarationWithoutBody<'a, 't>(
     pub(crate) *const TSExternalModuleDeclaration<'a>,
     pub(crate) PhantomData<&'t ()>,
@@ -17744,6 +17809,14 @@ impl<'a, 't> TSExternalModuleDeclarationWithoutBody<'a, 't> {
         unsafe {
             &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_ID)
                 as *const StringLiteral<'a>)
+        }
+    }
+
+    #[inline]
+    pub fn attributes(self) -> &'t Option<ArenaBox<'a, WithClause<'a>>> {
+        unsafe {
+            &*((self.0 as *const u8).add(OFFSET_TS_EXTERNAL_MODULE_DECLARATION_ATTRIBUTES)
+                as *const Option<ArenaBox<'a, WithClause<'a>>>)
         }
     }
 

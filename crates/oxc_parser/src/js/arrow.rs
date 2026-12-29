@@ -76,7 +76,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             }
 
             // A first element that cannot be a `BindingElement` makes the list
-            // a parenthesized expression: `(a.b)`, `(a + b)`, `(!a)`, `(function () {})`.
+            // a parenthesized expression: `(a.b)`, `(a + b)`, `(!a)`, `(function () {})`,
+            // `(<div />)`.
             let first_parsed = if identifier.is_some() {
                 Self::continues_identifier_expression(self.cur_kind())
             } else {
@@ -194,13 +195,24 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     }
 
     /// Whether an element that starts with `kind` cannot be a `BindingElement`.
+    ///
+    /// `<` starts a JSX element, a type assertion, or an arrow function with type parameters.
+    /// Most JSX elements which start an expression are directly inside parentheses.
     #[inline]
     fn cannot_start_binding_element(kind: Kind) -> bool {
         kind.is_literal()
             || kind.is_unary_operator()
             || kind.is_update_operator()
             || kind.is_template_start_of_tagged_template()
-            || matches!(kind, Kind::Function | Kind::Class | Kind::New | Kind::LParen | Kind::Slash)
+            || matches!(
+                kind,
+                Kind::Function
+                    | Kind::Class
+                    | Kind::New
+                    | Kind::LParen
+                    | Kind::Slash
+                    | Kind::LAngle
+            )
     }
 
     /// Parse the first element of a list that cannot be arrow function parameters, and
@@ -292,7 +304,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                     );
                     return Some((arrow, true));
                 }
-            } else if kind == Kind::LAngle {
+            } else if kind == Kind::LAngle && self.is_ts {
+                // `async <T>(x) => ...`.
+                // `is_ts` check above because in JS/JSX, `async <` is a comparison
+                // (`f(async < b, c)`).
                 self.rewind(checkpoint);
                 return self
                     .try_parse_generic_arrow_function_expression(
@@ -531,10 +546,10 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         &mut self,
         is_async: bool,
     ) -> Option<ArenaBox<'a, TSTypeAnnotation<'a>>> {
-        let has_await = self.ctx.has_await();
-        self.ctx = self.ctx.union_await_if(is_async);
+        let ctx = self.ctx;
+        self.ctx = ctx.union_await_if(is_async);
         let return_type = self.parse_ts_return_type_annotation();
-        self.ctx = self.ctx.and_await(has_await);
+        self.ctx = ctx;
         return_type
     }
 
@@ -599,14 +614,35 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     /// Parse an arrow function with type parameters, if `<` starts one: `<T>(a: T) => a`.
     ///
     /// The cursor is at `<`, or at an `async` that is followed by `<` on the same line.
+    ///
+    /// In JS/JSX this always returns `None`, as type parameters are a TS-only thing.
+    /// This function is only called in a JS file for a `<` at the start of an expression,
+    /// which is a syntax error. Checking `is_ts` here, or before calling this function,
+    /// would add a branch to valid TS/TSX, just to bail out sooner on invalid JS (rare).
     pub(super) fn try_parse_generic_arrow_function_expression(
         &mut self,
         allow_return_type_in_arrow_function: bool,
     ) -> Option<Expression<'a>> {
         let kind = self.lookahead(|p| {
-            p.bump(Kind::Async);
-            p.is_generic_arrow_function_expression()
+            let is_async = p.eat(Kind::Async);
+            p.is_generic_arrow_function_expression(is_async)
         });
+        // Most `<` do not start type parameters. Decide that here, without a call.
+        if kind == Tristate::False {
+            return None;
+        }
+        self.parse_generic_arrow_function_expression(kind, allow_return_type_in_arrow_function)
+    }
+
+    /// Parse an arrow function with type parameters, given whether the tokens at the cursor
+    /// start one.
+    ///
+    /// The cursor is at `<`, or at an `async` that is followed by `<` on the same line.
+    pub(crate) fn parse_generic_arrow_function_expression(
+        &mut self,
+        kind: Tristate,
+        allow_return_type_in_arrow_function: bool,
+    ) -> Option<Expression<'a>> {
         match kind {
             Tristate::False => None,
             Tristate::True => Some(self.parse_parenthesized_arrow_function_expression(
@@ -619,7 +655,11 @@ impl<'a, C: Config> ParserImpl<'a, C> {
     }
 
     /// Whether the `<` at the cursor starts the type parameters of an arrow function.
-    fn is_generic_arrow_function_expression(&mut self) -> Tristate {
+    /// `is_async` is whether the `<` follows `async`.
+    ///
+    /// Called in TS, in TSX only after `async`, and in JS only for invalid code.
+    /// Never called in JSX.
+    fn is_generic_arrow_function_expression(&mut self, is_async: bool) -> Tristate {
         debug_assert!(self.at(Kind::LAngle));
         self.bump_any(); // `<`
         let second = self.cur_kind();
@@ -630,43 +670,37 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             return Tristate::False;
         }
 
-        // JSX overrides
+        // TSX overrides. Only `async <` gets here in TSX.
         if self.source_type.is_jsx() {
+            debug_assert!(self.is_ts);
             // <const Ident extends Ident>
             //  ^^^^^ Optional
             self.bump(Kind::Const);
-            self.bump_any();
-            let third = self.cur_kind();
-            return match third {
-                Kind::Extends => {
-                    self.bump_any();
-                    let fourth = self.cur_kind();
-                    if matches!(fourth, Kind::Eq | Kind::RAngle | Kind::Slash) {
-                        Tristate::False
-                    } else if fourth.is_binding_identifier() {
-                        Tristate::Maybe
-                    } else {
-                        Tristate::True
-                    }
-                }
-                Kind::Eq | Kind::Comma => Tristate::True,
-                _ => Tristate::False,
-            };
+            self.bump_any(); // the name
+            return self.is_generic_arrow_function_expression_after_jsx_name();
         }
 
         // `<T>` may start an arrow function, which is then tried first. The exception is
-        // a type assertion that the next tokens give away, because trying to parse them as
-        // type parameters and parameters is certain to fail: the name of a type parameter is
-        // followed by `,`, `=`, `extends` or `>`, not by the rest of a type as in `<A.B>a`,
-        // `<A[]>a`, `<A | B>a` and `<A<B>>a`, and the `>` of type parameters is followed by
-        // `(`, not by an operand as in `<T>a` and `<any>{}`.
+        // a type assertion, or type arguments after `async`, that the next tokens give away,
+        // because trying to parse them as type parameters and parameters is certain to fail:
+        // the name of a type parameter is followed by `,`, `=`, `extends` or `>`, not by the
+        // rest of a type as in `<A.B>a`, `<A[]>a`, `<A | B>a` and `<A<B>>a`, and the `>` of
+        // type parameters is followed by `(`, not by an operand as in `<T>a` and `<any>{}`.
+        // JS only gets here for invalid code. `Maybe` gives it a better error for `<T,>`.
         if !self.is_ts || second == Kind::Const {
             return Tristate::Maybe;
         }
         self.bump_any(); // the name
         match self.cur_kind() {
-            // `<T,` is not a type, so it can only start type parameters.
-            Kind::Comma => Tristate::True,
+            // `<T,` cannot start a type assertion, but after `async` it can start type
+            // arguments, as in `async<A, B>()` and `async<A, B>;`.
+            Kind::Comma => {
+                if is_async {
+                    Tristate::Maybe
+                } else {
+                    Tristate::True
+                }
+            }
             Kind::Dot | Kind::LBrack | Kind::Pipe | Kind::Amp | Kind::LAngle => Tristate::False,
             Kind::RAngle => {
                 self.bump_any(); // `>`
@@ -685,12 +719,51 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
     }
 
+    /// Whether `<` and a name start the type parameters of an arrow function in a TSX file,
+    /// where they can also start a JSX element. The cursor is at the token after the name,
+    /// and moves past an `extends`.
+    ///
+    /// ```text
+    /// TypeParameter     : `const`? BindingIdentifier (`extends` Type)? (`=` Type)?
+    /// JSXOpeningElement : `<` JSXElementName TypeArguments? JSXAttributes? `/`? `>`
+    /// JSXElementName    : JSXIdentifier ((`:` | `.`) JSXIdentifier)*
+    /// JSXAttributes     : (JSXAttributeName (`=` JSXAttributeValue)? | `{` `...` Expression `}`)*
+    /// ```
+    ///
+    /// The name of a type parameter is followed by `,`, `=`, `extends` or `>`. The name of
+    /// a JSX element is followed by `.`, `:`, `<`, `{`, `/`, `>` or an attribute name, which may
+    /// be `extends`. So `,` and `=` are type parameters, `extends` is decided by the token
+    /// after it, and everything else is a JSX element. That includes `<T>`, which is why
+    /// the type parameters of an arrow function are written `<T,>` in a TSX file.
+    #[expect(clippy::inline_always)]
+    #[inline(always)] // Keep `is_generic_arrow_function_expression` in one piece.
+    pub(crate) fn is_generic_arrow_function_expression_after_jsx_name(&mut self) -> Tristate {
+        debug_assert!(self.is_ts);
+        match self.cur_kind() {
+            Kind::Extends => {
+                self.bump_any();
+                let next = self.cur_kind();
+                if matches!(next, Kind::Eq | Kind::RAngle | Kind::Slash) {
+                    // An attribute: `<T extends={U}>`, `<T extends>`, `<T extends />`.
+                    Tristate::False
+                } else {
+                    // A constraint: `<T extends U>(a) => a`. `<T extends U` could also start an
+                    // element with attributes `extends` and `U`, but TypeScript always reads it
+                    // as type parameters, so `<T extends U>(a)</T>` is a syntax error.
+                    Tristate::True
+                }
+            }
+            Kind::Eq | Kind::Comma => Tristate::True,
+            _ => Tristate::False,
+        }
+    }
+
     fn parse_parenthesized_arrow_function_head(&mut self) -> ArrowFunctionHead<'a> {
         let start = self.cur_start();
         let r#async = self.eat(Kind::Async);
 
-        let has_await = self.ctx.has_await();
-        self.ctx = self.ctx.union_await_if(r#async);
+        let ctx = self.ctx;
+        self.ctx = ctx.union_await_if(r#async);
 
         let (type_parameters, has_trailing_comma) =
             self.parse_ts_type_parameters_with_trailing_comma();
@@ -721,11 +794,12 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         if let Some(this_param) = this_param {
             // const x = (this: number) => {};
             self.error(diagnostics::ts_arrow_function_this_parameter(this_param.span));
+            self.unassign_comments(this_param.span);
         }
 
         let return_type = if self.is_ts { self.parse_ts_return_type_annotation() } else { None };
 
-        self.ctx = self.ctx.and_await(has_await);
+        self.ctx = ctx;
 
         ArrowFunctionHead { type_parameters, params, return_type, r#async, start }
     }
@@ -822,9 +896,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         r#async: bool,
         allow_return_type_in_arrow_function: bool,
     ) -> ArrowFunctionBody<'a> {
-        let has_await = self.ctx.has_await();
-        let has_yield = self.ctx.has_yield();
-        self.ctx = self.ctx.and_await(r#async).and_yield(false);
+        let ctx = self.ctx;
+        self.ctx = ctx.and_await(r#async).and_yield(false);
         let is_arkui_dsl_function = self.take_next_arkui_dsl_function();
 
         let body = if self.at(Kind::LCurly) {
@@ -853,7 +926,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             ArrowFunctionBody::from(expr)
         };
 
-        self.ctx = self.ctx.and_await(has_await).and_yield(has_yield);
+        self.ctx = ctx;
         body
     }
 
@@ -893,7 +966,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             if let Expression::ArrowFunctionExpression(function) = &mut arrow {
                 function.pife = true;
             }
-            return self.parse_call_expression_rest(start, arrow, None, &mut false);
+            return self.parse_lhs_expression_rest(start, arrow);
         }
 
         arrow

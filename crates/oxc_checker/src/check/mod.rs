@@ -2078,11 +2078,11 @@ impl FileChecker<'_> {
                 let mut reported = false;
                 if let Some(known) = self.known_member_names(target, 0) {
                     for property in &object.properties {
-                        let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-                        if prop.computed {
+                        let Some(key) = property.key() else { continue };
+                        if key.is_computed() {
                             continue;
                         }
-                        let Some(name) = crate::lower::property_key_name(&prop.key) else {
+                        let Some(name) = crate::lower::property_key_name(key) else {
                             continue;
                         };
                         if !known.contains(&name) {
@@ -2090,7 +2090,7 @@ impl FileChecker<'_> {
                                 &self.view,
                                 &name,
                                 target,
-                                prop.key.span(),
+                                key.span(),
                             ));
                             reported = true;
                         }
@@ -2106,7 +2106,7 @@ impl FileChecker<'_> {
                     };
                 for property in &object.properties {
                     let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-                    if prop.computed || prop.kind != PropertyKind::Init {
+                    if prop.key.is_computed() || prop.kind != PropertyKind::Init {
                         continue;
                     }
                     let Some(name) = crate::lower::property_key_name(&prop.key) else { continue };
@@ -2228,20 +2228,28 @@ impl FileChecker<'_> {
             .map(|m| Member { name: m.name.clone(), ty: m.ty, optional: m.optional })
             .collect();
         for property in &object.properties {
-            let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-            if prop.computed || prop.kind != PropertyKind::Init {
+            let Some(key) = property.key() else { continue };
+            if key.is_computed() {
                 continue;
             }
-            let Some(name) = crate::lower::property_key_name(&prop.key) else { continue };
+            let Some(name) = crate::lower::property_key_name(key) else { continue };
             let Some(member) = members.iter().find(|m| m.name == name) else { continue };
             let member_ty = member.ty;
-            let source = self.infer(&prop.value);
+            let (source, value) = match property {
+                ObjectPropertyKind::ObjectProperty(prop) if prop.kind == PropertyKind::Init => {
+                    (self.infer(&prop.value), Some(strip_parens(&prop.value)))
+                }
+                ObjectPropertyKind::MethodProperty(prop)
+                    if prop.kind == oxc_ast::ast::ObjectMethodKind::Method =>
+                {
+                    (self.infer_function(&prop.value), None)
+                }
+                _ => continue,
+            };
             let checked = self.widen_for_contextual(source, Some(member_ty));
             if relate(&self.view, checked, member_ty) == Relation::False {
-                let value = strip_parens(&prop.value);
-                if !self.elaborate(value, member_ty) {
-                    // tsc reports property mismatches at the property name.
-                    self.report_failure(checked, member_ty, prop.key.span(), Head::Assign);
+                if !value.is_some_and(|value| self.elaborate(value, member_ty)) {
+                    self.report_failure(checked, member_ty, key.span(), Head::Assign);
                 }
                 reported = true;
             }
@@ -2276,7 +2284,7 @@ impl FileChecker<'_> {
         let mut any_discriminant = false;
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-            if prop.computed || prop.kind != PropertyKind::Init {
+            if prop.key.is_computed() || prop.kind != PropertyKind::Init {
                 continue;
             }
             let Some(name) = crate::lower::property_key_name(&prop.key) else { continue };
@@ -2342,19 +2350,28 @@ impl FileChecker<'_> {
         let mut reported = self.check_excess_against(object, arm);
         let members = shapes[matching[0]].1.clone();
         for property in &object.properties {
-            let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-            if prop.computed || prop.kind != PropertyKind::Init {
+            let Some(key) = property.key() else { continue };
+            if key.is_computed() {
                 continue;
             }
-            let Some(name) = crate::lower::property_key_name(&prop.key) else { continue };
+            let Some(name) = crate::lower::property_key_name(key) else { continue };
             let Some(member) = members.iter().find(|m| m.name == name) else { continue };
             let member_ty = member.ty;
-            let source = self.infer(&prop.value);
+            let (source, value) = match property {
+                ObjectPropertyKind::ObjectProperty(prop) if prop.kind == PropertyKind::Init => {
+                    (self.infer(&prop.value), Some(strip_parens(&prop.value)))
+                }
+                ObjectPropertyKind::MethodProperty(prop)
+                    if prop.kind == oxc_ast::ast::ObjectMethodKind::Method =>
+                {
+                    (self.infer_function(&prop.value), None)
+                }
+                _ => continue,
+            };
             let checked = self.widen_for_contextual(source, Some(member_ty));
             if relate(&self.view, checked, member_ty) == Relation::False {
-                let value = strip_parens(&prop.value);
-                if !self.elaborate(value, member_ty) {
-                    self.report_failure(checked, member_ty, prop.key.span(), Head::Assign);
+                if !value.is_some_and(|value| self.elaborate(value, member_ty)) {
+                    self.report_failure(checked, member_ty, key.span(), Head::Assign);
                 }
                 reported = true;
             }
@@ -2369,21 +2386,20 @@ impl FileChecker<'_> {
         object: &oxc_ast::ast::ObjectExpression<'_>,
         target: TypeId,
     ) -> bool {
-        use oxc_ast::ast::ObjectPropertyKind;
         let Some(known) = self.known_member_names(target, 0) else { return false };
         let mut reported = false;
         for property in &object.properties {
-            let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-            if prop.computed {
+            let Some(key) = property.key() else { continue };
+            if key.is_computed() {
                 continue;
             }
-            let Some(name) = crate::lower::property_key_name(&prop.key) else { continue };
+            let Some(name) = crate::lower::property_key_name(key) else { continue };
             if !known.contains(&name) {
                 self.diagnostics.push(diagnostics::excess_property(
                     &self.view,
                     &name,
                     target,
-                    prop.key.span(),
+                    key.span(),
                 ));
                 reported = true;
             }
@@ -2414,7 +2430,7 @@ impl FileChecker<'_> {
         }
         for property in &object.properties {
             let ObjectPropertyKind::ObjectProperty(prop) = property else { continue };
-            if prop.computed || prop.kind != PropertyKind::Init {
+            if prop.key.is_computed() || prop.kind != PropertyKind::Init {
                 continue;
             }
             let Some(name) = crate::lower::property_key_name(&prop.key) else { continue };

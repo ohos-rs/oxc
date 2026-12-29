@@ -131,10 +131,14 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         }
     }
 
-    pub(crate) fn at_arkts_annotation_declaration(&mut self) -> bool {
-        (self.source_type.is_ets_static()
+    pub(crate) fn arkts_annotations_enabled(&self) -> bool {
+        self.source_type.is_ets_static()
             || (self.source_type.is_arkui()
-                && self.arkui_dsl_options().is_none_or(ArkUiDslOptions::annotations)))
+                && self.arkui_dsl_options().is_none_or(ArkUiDslOptions::annotations))
+    }
+
+    pub(crate) fn at_arkts_annotation_declaration(&mut self) -> bool {
+        self.arkts_annotations_enabled()
             && self.at(Kind::At)
             && self.lexer.peek_token().kind() == Kind::Interface
     }
@@ -696,7 +700,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         );
 
         // Parse property key
-        let (name, computed) = self.parse_property_name();
+        let name = self.parse_property_name();
 
         // Parse optional type annotation
         let type_annotation = if self.is_ts && self.eat(Kind::Colon) {
@@ -728,7 +732,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             name,
             type_annotation,
             initializer,
-            computed,
             modifiers.contains(ModifierKind::Static),
             false, // declare
             modifiers.contains(ModifierKind::Override),
@@ -789,6 +792,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
                 false,
                 diagnostics::modifiers_cannot_appear_here,
             );
+            self.bump_any();
             let ClassElement::StaticBlock(block) = self.parse_class_static_block(span) else {
                 unreachable!();
             };
@@ -879,7 +883,8 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         decorators: ArenaVec<'a, Decorator<'a>>,
     ) -> StructElement<'a> {
         let generator = self.eat(Kind::Star).then_some(self.prev_token_end - 1);
-        let (name, computed) = self.parse_property_name();
+        let name = self.parse_property_name();
+        let computed = name.is_computed();
 
         // Handle optional ? token (aligned with class parsing)
         let cur_token = self.cur_token();
@@ -902,14 +907,16 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let definite = self.eat(Kind::Bang);
 
         if definite && let Some(optional_span) = optional_span {
-            self.error(diagnostics::optional_definite_property(optional_span.expand_right(1)));
+            self.error(diagnostics::optional_definite_property(
+                optional_span,
+                Span::sized(self.prev_token_end - 1, 1),
+            ));
         }
 
         if modifiers.contains(ModifierKind::Accessor) {
             let ClassElement::AccessorProperty(property) = self.parse_class_accessor_property(
                 span,
                 name,
-                computed,
                 definite_token_start,
                 modifiers,
                 decorators,
@@ -922,7 +929,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         self.parse_property_declaration_for_struct(
             span,
             name,
-            computed,
             optional_span,
             definite,
             modifiers,
@@ -978,7 +984,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             name,
             value,
             MethodDefinitionKind::Method,
-            computed,
             modifiers.contains(ModifierKind::Static),
             modifiers.contains(ModifierKind::Override),
             optional,
@@ -997,7 +1002,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         &mut self,
         span: u32,
         name: PropertyKey<'a>,
-        computed: bool,
+
         optional_span: Option<Span>,
         definite: bool,
         modifiers: &Modifiers,
@@ -1030,7 +1035,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             name,
             type_annotation,
             initializer,
-            computed,
             modifiers.contains(ModifierKind::Static),
             false, // declare
             modifiers.contains(ModifierKind::Override),
@@ -1053,7 +1057,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         modifiers: &Modifiers,
         decorators: ArenaVec<'a, Decorator<'a>>,
     ) -> ArenaBox<'a, MethodDefinition<'a>> {
-        let (name, computed) = self.parse_property_name();
+        let name = self.parse_property_name();
         let mut value =
             self.with_ets_this_return_type(!modifiers.contains(ModifierKind::Static), |p| {
                 p.parse_method(
@@ -1073,7 +1077,6 @@ impl<'a, C: Config> ParserImpl<'a, C> {
             name,
             value,
             kind,
-            computed,
             modifiers.contains(ModifierKind::Static),
             modifiers.contains(ModifierKind::Override),
             false,
@@ -1106,7 +1109,7 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         decorators: ArenaVec<'a, Decorator<'a>>,
     ) -> StructElement<'a> {
         // Parse property key
-        let (name, computed) = self.parse_property_name();
+        let name = self.parse_property_name();
         let optional_span = (self.cur_token().kind() == Kind::Question).then(|| {
             let span = self.cur_token().span();
             self.bump_any();
@@ -1115,13 +1118,15 @@ impl<'a, C: Config> ParserImpl<'a, C> {
         let definite = self.eat(Kind::Bang);
 
         if definite && let Some(optional_span) = optional_span {
-            self.error(diagnostics::optional_definite_property(optional_span.expand_right(1)));
+            self.error(diagnostics::optional_definite_property(
+                optional_span,
+                Span::sized(self.prev_token_end - 1, 1),
+            ));
         }
 
         self.parse_property_declaration_for_struct(
             span,
             name,
-            computed,
             optional_span,
             definite,
             modifiers,
